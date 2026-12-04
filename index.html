@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A FlashZ opera a fotografia oficial de eventos de grande público, do clique à venda, com entrega rápida e a identidade de cada cliente.">
+<meta property="og:title" content="FlashZ · Fotografia oficial para grandes públicos">
+<meta property="og:description" content="Mais de 10 milhões de fotos por ano e mais de 1.600 operações em esporte, shows, festas, fé e eventos corporativos.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/hero/fla3.jpg">
+<meta name="theme-color" content="#ECEBDF">
+<link rel="icon" type="image/png" href="assets/logo-flashz-escuro.png">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<title>FlashZ · Fotografia oficial para grandes públicos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: arquibancada clara. Faixas creme com respiro técnico, interrompidas por faixas
+   "preto de estádio" que carregam prova (big number, ticker, line-art). Visor de câmera
+   (cantos de enquadramento) como motivo recorrente. Tema único, claro por escolha. */
+:root{
+  color-scheme: light;
+  --cream:#ECEBDF;      /* fundo da página (pedido: fundo claro) */
+  --cream-2:#E3E2D4;    /* painel claro, um tom abaixo do creme */
+  --ink:#101010;        /* preto de estádio: texto e faixas escuras */
+  --panel:#161614;      /* painel sobre faixa escura */
+  --line-dark:#2A2A26;  /* linha sobre escuro */
+  --line:#CBC9B9;       /* linha sobre creme */
+  --green:#AAC85A;      /* acento: uma palavra por título, ponto aceso */
+  --gray:#8C8C84;       /* cinza quente (sobre escuro) */
+  --gray-ink:#5D5D55;   /* cinza quente escurecido pra ler sobre creme */
+
+  --f-display:"Chakra Petch","Avenir Next",system-ui,sans-serif;
+  --f-body:"Avenir Next","Avenir","Nunito Sans",system-ui,sans-serif;
+  --f-mono:"Space Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+
+  --gutter-l:max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r:max(16px, env(safe-area-inset-right, 0px));
+  --wrap:1200px;
+  --sec:clamp(72px, 11vw, 144px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{background:var(--cream);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--cream)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
+.wrap{max-width:var(--wrap);margin-inline:auto;padding-left:var(--gutter-l);padding-right:var(--gutter-r)}
+@media (min-width:900px){.wrap{padding-left:max(48px, env(safe-area-inset-left,0px));padding-right:max(48px, env(safe-area-inset-right,0px))}}
+
+/* ---------- tipografia ---------- */
+h1,h2,h3{font-family:var(--f-display);font-weight:700;line-height:1.02;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px, 7.2vw, 96px)}
+h2{font-size:clamp(36px, 5.6vw, 72px)}
+h3{font-size:clamp(22px, 2.2vw, 28px);line-height:1.15}
+p{margin:0}
+.lede{font-size:clamp(17px,1.5vw,20px);color:var(--gray-ink);max-width:56ch}
+.mark{background:linear-gradient(to bottom, transparent 16%, var(--green) 16%, var(--green) 96%, transparent 96%);color:var(--ink);padding:0 .12em;white-space:nowrap;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.dark .mark{background:transparent;color:var(--green);padding:0}
+.br{display:block}
+@media (max-width:560px){.br-m{display:block}}
+
+.kicker{font-family:var(--f-mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gray-ink);display:flex;flex-direction:column;gap:12px}
+.kicker::after{content:"";width:52px;height:4px;background:var(--green)}
+.dark .kicker{color:var(--gray)}
+.mono{font-family:var(--f-mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+
+/* ---------- header ---------- */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:color-mix(in srgb, var(--cream) 88%, transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:24px;min-height:68px}
+.logo img{display:block;height:34px;width:auto}
+.nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav a{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;padding:8px 12px;border-radius:999px;white-space:nowrap;transition:background .2s}
+.nav a:hover{background:var(--cream-2)}
+.nav a.cta{background:var(--ink);color:var(--cream);display:inline-flex;align-items:center;gap:8px}
+.nav a.cta:hover{background:#2A2A26}
+.rec{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(170,200,90,.7);animation:rec 1.6s infinite}
+@keyframes rec{0%{box-shadow:0 0 0 0 rgba(170,200,90,.7)}70%{box-shadow:0 0 0 8px rgba(170,200,90,0)}100%{box-shadow:0 0 0 0 rgba(170,200,90,0)}}
+@media (max-width:760px){
+  .top .wrap{flex-wrap:wrap;gap:0;padding-block:10px}
+  .logo img{height:28px}
+  .nav{order:3;width:100%;margin:8px 0 0;padding-bottom:2px}
+  .nav a{padding:6px 10px;font-size:11px}
+}
+
+/* ---------- hero ---------- */
+.hero{padding-block:clamp(40px,7vw,96px) clamp(56px,8vw,112px)}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(32px,5vw,72px);align-items:center}
+.hero-copy{display:flex;flex-direction:column;gap:clamp(28px,4vw,48px);min-width:0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{font-family:var(--f-mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;padding:15px 22px;border:1.5px solid var(--ink);display:inline-flex;align-items:center;gap:10px;transition:transform .15s, background .2s, color .2s;cursor:pointer;background:transparent;color:var(--ink)}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.btn.solid{background:var(--ink);color:var(--cream)}
+.btn.solid:hover{box-shadow:4px 4px 0 var(--green)}
+.arrow{font-family:var(--f-display)}
+
+.viewfinder{position:relative;aspect-ratio:4/5;max-width:100%;background:var(--ink);overflow:hidden}
+.viewfinder img{position:absolute;inset:8% 6% 14%;width:88%;height:78%;object-fit:contain;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45))}
+.vf-corner{position:absolute;width:28px;height:28px;border-color:var(--cream);border-style:solid;border-width:0;opacity:.85}
+.vf-corner.tl{top:16px;left:16px;border-top-width:2px;border-left-width:2px}
+.vf-corner.tr{top:16px;right:16px;border-top-width:2px;border-right-width:2px}
+.vf-corner.bl{bottom:16px;left:16px;border-bottom-width:2px;border-left-width:2px}
+.vf-corner.br2{bottom:16px;right:16px;border-bottom-width:2px;border-right-width:2px}
+.vf-hud{position:absolute;left:24px;right:24px;display:flex;justify-content:space-between;color:var(--cream);font-family:var(--f-mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.vf-hud.t{top:22px;padding-inline:20px}
+.vf-hud.b{bottom:22px;padding-inline:20px;color:var(--gray)}
+.vf-hud .on{display:inline-flex;align-items:center;gap:8px}
+.vf-cross{position:absolute;left:50%;top:46%;width:34px;height:34px;transform:translate(-50%,-50%);pointer-events:none}
+.vf-cross::before,.vf-cross::after{content:"";position:absolute;background:var(--green)}
+.vf-cross::before{left:50%;top:0;bottom:0;width:1.5px;transform:translateX(-50%)}
+.vf-cross::after{top:50%;left:0;right:0;height:1.5px;transform:translateY(-50%)}
+.shutter{position:absolute;inset:0;background:var(--cream);opacity:0;pointer-events:none}
+.shutter.go{animation:flash .5s ease-out}
+@keyframes flash{0%{opacity:.9}100%{opacity:0}}
+
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px 28px;border-top:1px solid var(--line);padding-top:20px}
+.hero-meta span{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gray-ink)}
+.hero-meta b{color:var(--ink);font-weight:700}
+
+@media (max-width:860px){
+  .hero-grid{grid-template-columns:1fr}
+  .viewfinder{aspect-ratio:1/1;max-height:440px;width:100%}
+}
+
+/* ---------- ticker ---------- */
+.ticker{background:var(--ink);color:var(--cream);overflow:hidden;border-block:1px solid var(--ink);padding-block:16px}
+.ticker-track{display:flex;width:max-content;animation:tick 38s linear infinite}
+.ticker:hover .ticker-track{animation-play-state:paused}
+.ticker-set{display:flex;align-items:center;gap:28px;padding-right:28px;font-family:var(--f-display);font-weight:600;font-size:clamp(18px,2.2vw,26px);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
+.ticker-set i{width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block;flex:none}
+@keyframes tick{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion: reduce){.ticker-track,.rec{animation:none}}
+
+/* ---------- seções ---------- */
+.sec{padding-block:var(--sec)}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;margin-bottom:clamp(40px,6vw,80px)}
+.sec-head .stack{display:flex;flex-direction:column;gap:clamp(28px,4vw,48px);min-width:0}
+.sec-num{font-family:var(--f-mono);font-size:12px;letter-spacing:.16em;color:var(--gray-ink);white-space:nowrap}
+.dark{background:var(--ink);color:var(--cream)}
+.dark .lede{color:var(--gray)}
+.dark .sec-num{color:var(--gray)}
+@media (max-width:640px){.sec-head{grid-template-columns:1fr}.sec-num{order:-1}}
+
+/* quem somos */
+.about{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,96px);align-items:start}
+.about-text{display:flex;flex-direction:column;gap:20px;min-width:0}
+.about-text p{max-width:58ch}
+.about-text .big{font-family:var(--f-display);font-weight:600;font-size:clamp(22px,2.4vw,30px);line-height:1.25;color:var(--ink);max-width:28ch}
+.facts{display:grid;grid-template-columns:1fr;border-top:1.5px solid var(--ink)}
+.fact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:baseline;padding-block:22px;border-bottom:1px solid var(--line)}
+.fact .k{font-family:var(--f-mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gray-ink)}
+.fact .v{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,3.4vw,44px);line-height:1;font-variant-numeric:tabular-nums;text-align:right}
+.fact .v small{font-size:.5em;font-weight:600;color:var(--gray-ink)}
+.manifesto{margin-top:clamp(48px,7vw,96px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--line);border:1px solid var(--line)}
+.mf{background:var(--cream);padding:28px 24px 32px;display:flex;flex-direction:column;gap:14px}
+.mf .mono{color:var(--gray-ink)}
+.mf p{color:var(--gray-ink);font-size:16px}
+@media (max-width:860px){.about{grid-template-columns:1fr}.manifesto{grid-template-columns:1fr}}
+
+/* o que fazemos */
+.play{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:p}
+.step{background:var(--panel);border:1px solid var(--line-dark);padding:28px 24px 30px;display:flex;flex-direction:column;gap:18px;position:relative;transition:border-color .2s, transform .2s}
+.step:hover{border-color:var(--green);transform:translateY(-4px)}
+.step .n{font-family:var(--f-mono);font-size:12px;letter-spacing:.16em;color:var(--gray)}
+.step svg{width:72px;height:72px}
+.step p{color:var(--gray);font-size:15.5px}
+.step h3{color:var(--cream)}
+.gains{margin-top:clamp(56px,8vw,104px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(32px,6vw,96px);align-items:center}
+.gains-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-dark)}
+.gains-list li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:16px;padding-block:18px;border-bottom:1px solid var(--line-dark);align-items:baseline}
+.gains-list .dot{width:10px;height:10px;border-radius:50%;background:var(--green);margin-top:8px}
+.gains-list b{font-family:var(--f-display);font-weight:600;font-size:21px;display:block;color:var(--cream)}
+.gains-list span{color:var(--gray);font-size:15.5px}
+.zero{display:flex;flex-direction:column;gap:12px}
+.zero .num{font-family:var(--f-display);font-weight:700;font-size:clamp(88px,15vw,200px);line-height:.85;color:var(--green);letter-spacing:-.03em}
+.zero p{color:var(--gray);max-width:32ch}
+@media (max-width:980px){.play{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.gains{grid-template-columns:1fr}}
+@media (max-width:520px){.play{grid-template-columns:1fr}}
+
+/* projetos autorais */
+.projects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,2.4vw,32px)}
+.proj{display:flex;flex-direction:column;gap:14px;min-width:0}
+.frame{position:relative;aspect-ratio:4/3;max-width:100%;background:var(--ink);overflow:hidden;display:grid;place-items:center}
+.frame svg{width:62%;max-width:260px;height:auto;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.proj:hover .frame svg{transform:scale(1.06) rotate(-2deg)}
+.frame .tag{position:absolute;top:14px;left:14px;font-family:var(--f-mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);background:var(--green);padding:4px 8px}
+.frame .idx{position:absolute;bottom:14px;right:16px;font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;color:var(--gray)}
+.frame .vf-corner{border-color:var(--gray);width:18px;height:18px}
+.proj-meta{display:flex;flex-direction:column;gap:6px;border-top:1.5px solid var(--ink);padding-top:14px}
+.proj-meta h3{font-size:clamp(22px,2.1vw,28px)}
+.proj-meta .mono{color:var(--gray-ink);letter-spacing:.12em;font-size:11.5px}
+.proj-meta .club{color:var(--gray-ink);font-size:15.5px}
+.proj-sum{display:flex;gap:28px;flex-wrap:wrap;margin-top:clamp(32px,4vw,48px);padding-top:20px;border-top:1px solid var(--line)}
+.proj-sum span{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gray-ink)}
+.proj-sum b{color:var(--ink)}
+.todo{font-family:var(--f-mono);font-size:.82em;background:var(--cream-2);border:1px dashed var(--gray);padding:1px 6px;color:var(--gray-ink);letter-spacing:0;text-transform:none;white-space:normal}
+@media (max-width:980px){.projects{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.projects{grid-template-columns:1fr}}
+
+/* clientes */
+.logos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.logo-tile{background:var(--cream);aspect-ratio:3/2;max-width:100%;display:flex;flex-direction:column;justify-content:space-between;padding:14px 16px;transition:background .18s,color .18s;min-width:0}
+.logo-tile:hover{background:var(--ink);color:var(--cream)}
+.logo-tile .i{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.14em;color:var(--gray-ink)}
+.logo-tile:hover .i{color:var(--green)}
+.logo-tile .nm{font-family:var(--f-display);font-weight:700;font-size:clamp(17px,1.7vw,22px);line-height:1.05;text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
+.logo-tile .sub{display:block;font-family:var(--f-mono);font-weight:400;font-size:10.5px;letter-spacing:.1em;color:var(--gray-ink);margin-top:4px;text-transform:uppercase}
+.logo-tile:hover .sub{color:var(--gray)}
+.logo-tile img{max-height:56%;max-width:80%;object-fit:contain;align-self:center;margin-block:auto}
+.logo-tile.has-logo{justify-content:flex-start;gap:6px}
+.logo-tile.has-logo img{flex:1;min-height:0;width:100%;max-width:100%;max-height:none;object-fit:contain;filter:grayscale(1) contrast(1.05);mix-blend-mode:multiply;opacity:.88;transition:filter .2s,opacity .2s}
+.logo-tile.has-logo .cap{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gray-ink)}
+.logo-tile.has-logo:hover{background:var(--cream-2);color:var(--ink)}
+.logo-tile.has-logo:hover img{filter:none;opacity:1}
+.logo-tile.knock img,.logo-tile.knock:hover img{filter:brightness(0);mix-blend-mode:normal}
+.logo-tile.knock img{opacity:.85}
+.logo-tile.has-logo:hover .i{color:var(--ink)}
+.logo-tile.you{background:var(--green);text-decoration:none;color:var(--ink)}
+.logo-tile.you .i{color:var(--ink)}
+.logo-tile.you:hover{background:var(--ink);color:var(--green)}
+.logos-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.logos-head .mono{color:var(--gray-ink)}
+@media (max-width:980px){.logos{grid-template-columns:repeat(3,minmax(0,1fr))}.logo-tile.you{grid-column:span 2}}
+@media (max-width:600px){.logos{grid-template-columns:repeat(2,minmax(0,1fr))}.logo-tile.you{grid-column:span 2;aspect-ratio:auto;min-height:96px}}
+
+.dark .todo{background:var(--panel);border-color:var(--line-dark);color:var(--gray)}
+
+/* big number band */
+.band{padding-block:clamp(72px,10vw,140px);text-align:center}
+.band .num{font-family:var(--f-display);font-weight:700;font-size:clamp(84px,17vw,240px);line-height:.85;color:var(--green);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.band p{color:var(--gray);font-size:clamp(17px,1.6vw,21px);margin-top:20px}
+.band .kicker{align-items:center;margin-bottom:clamp(32px,5vw,56px)}
+
+/* contato */
+.contact{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(40px,6vw,96px);align-items:start}
+.contact-left{display:flex;flex-direction:column;gap:clamp(28px,4vw,44px);min-width:0}
+.who{display:flex;flex-direction:column;gap:14px}
+.who .mono{color:var(--gray-ink)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:11px 16px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;border-radius:999px;transition:background .15s,color .15s}
+.chip:hover{background:var(--cream-2)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--cream)}
+.msg{background:var(--ink);color:var(--cream);padding:24px;display:flex;flex-direction:column;gap:16px;position:relative}
+.msg label{color:var(--gray)}
+.msg textarea{width:100%;min-height:150px;resize:vertical;background:var(--panel);color:var(--cream);border:1px solid var(--line-dark);padding:14px;font:inherit;font-size:16px;line-height:1.55}
+.msg textarea:focus-visible{outline:2px solid var(--green);outline-offset:0}
+.msg-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.msg .btn{border-color:var(--green);color:var(--ink);background:var(--green)}
+.msg .btn:hover{box-shadow:4px 4px 0 var(--cream)}
+.msg .btn.ghost{background:transparent;color:var(--cream);border-color:var(--line-dark)}
+.status{font-family:var(--f-mono);font-size:12px;letter-spacing:.1em;color:var(--green);min-height:1em}
+.channels{border-top:1.5px solid var(--ink)}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding-block:20px;border-bottom:1px solid var(--line)}
+.ch .k{font-family:var(--f-mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gray-ink);display:block;margin-bottom:4px}
+.ch .v{font-family:var(--f-display);font-weight:600;font-size:clamp(18px,1.8vw,22px);user-select:all;overflow-wrap:anywhere}
+.copy{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:8px 12px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.copy{text-decoration:none;text-align:center}
+.copy:hover{background:var(--ink);color:var(--cream)}
+.next{margin-top:28px;background:var(--cream-2);padding:22px;display:flex;flex-direction:column;gap:8px}
+.next .mono{color:var(--gray-ink)}
+.next p{font-family:var(--f-display);font-weight:600;font-size:20px;line-height:1.3}
+@media (max-width:900px){.contact{grid-template-columns:1fr}}
+
+/* footer */
+.foot{background:var(--ink);color:var(--cream);padding-block:56px 40px}
+.foot-grid{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap}
+.foot img{height:44px;width:auto;display:block}
+.foot .mono{color:var(--gray)}
+.foot-line{margin-top:40px;padding-top:20px;border-top:1px solid var(--line-dark);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+
+/* modalidades */
+.arenas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line-dark);border:1px solid var(--line-dark);margin-bottom:clamp(48px,7vw,88px)}
+.arena{background:var(--ink);padding:24px 20px 22px;display:flex;flex-direction:column;gap:16px;transition:background .2s}
+.arena:hover{background:var(--panel)}
+.arena svg{width:64px;height:64px}
+.arena .t{font-family:var(--f-display);font-weight:700;font-size:clamp(22px,2.2vw,28px);line-height:1;color:var(--cream)}
+.arena .s{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gray)}
+.arenas-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.arenas-head .mono{color:var(--gray)}
+.arenas-head h3{color:var(--cream)}
+@media (max-width:980px){.arenas{grid-template-columns:1fr}.arena{display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-rows:auto auto;column-gap:18px;row-gap:4px;align-items:center;padding:16px}.arena svg{width:48px;height:48px;grid-row:span 2}}
+
+/* line-art */
+.la{fill:none;stroke:var(--green);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.la-dot{fill:var(--green)}
+
+.top .cta{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;padding:9px 14px;border-radius:999px;white-space:nowrap;background:var(--ink);color:var(--cream);display:inline-flex;align-items:center;gap:8px;flex:none}
+.top .cta:hover{background:#2A2A26}
+@media (max-width:760px){.top .cta{margin-left:auto;padding:7px 12px;font-size:11px}}
+/* ===== v6: novas seções ===== */
+.manifesto{grid-template-columns:repeat(4,minmax(0,1fr))}
+.arenas{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gains-list a{color:var(--green)}
+.wl-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.wl-list li{display:flex;gap:14px;align-items:baseline}
+.wl-list .dot{width:10px;height:10px;border-radius:50%;background:var(--green);flex:none;transform:translateY(-1px)}
+
+.wl{display:grid;grid-template-columns:minmax(0,1fr);max-width:760px;gap:clamp(32px,5vw,72px);align-items:center;margin-top:clamp(56px,8vw,104px);padding-top:clamp(48px,6vw,80px);border-top:1px solid var(--line-dark)}
+.wl-art{margin:0;background:var(--cream);aspect-ratio:1/1;max-width:100%;position:relative;display:grid;place-items:center;overflow:hidden}
+.wl-art img{width:86%;height:86%;object-fit:contain}
+.wl-art figcaption{position:absolute;left:16px;bottom:14px;color:var(--gray-ink);font-size:11px}
+.wl-copy{display:flex;flex-direction:column;gap:20px;min-width:0}
+.wl-title{font-size:clamp(30px,3.6vw,48px);color:var(--cream)}
+.wl-copy p{color:var(--gray);max-width:52ch}
+.wl-copy .wl-list{color:var(--cream)}
+
+.vit{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(40px,6vw,96px);align-items:center}
+.loop{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--ink)}
+.loop li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;padding-block:22px;border-bottom:1px solid var(--line);align-items:baseline}
+.loop .ln{font-family:var(--f-display);font-weight:700;font-size:34px;line-height:1}
+.loop b{font-family:var(--f-display);font-size:22px;display:block}
+.loop span{color:var(--gray-ink)}
+.loop::after{content:"↻ e o ciclo recomeça na próxima edição";display:block;padding-top:16px;font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gray-ink)}
+.phone{background:var(--ink);border-radius:34px;padding:14px;max-width:300px;width:100%;margin-inline:auto;transform:rotate(3deg);box-shadow:12px 12px 0 var(--green)}
+.phone-top{display:flex;gap:8px;align-items:center;color:var(--cream);padding:6px 6px 12px}
+.phone-top .mono{font-size:11px;letter-spacing:.08em;text-transform:none}
+.phone-top .dim{color:var(--gray)}
+.av{width:22px;height:22px;border-radius:50%;background:var(--green);flex:none}
+.phone-pic{position:relative;background:var(--panel);border-radius:18px;aspect-ratio:3/4;max-width:100%;overflow:hidden;display:flex;align-items:flex-end}
+.phone-pic svg{width:100%;height:auto;display:block}
+.wm{position:absolute;top:12px;right:12px;font-family:var(--f-mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);background:var(--green);padding:3px 7px}
+.phone-bot{display:flex;gap:8px;padding:12px 4px 4px;flex-wrap:wrap}
+.pill{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--cream);border:1px solid var(--line-dark);border-radius:999px;padding:7px 12px}
+.pill.g{background:var(--green);color:var(--ink);border-color:var(--green)}
+.vit-line{margin-top:clamp(48px,7vw,88px);font-family:var(--f-display);font-weight:700;font-size:clamp(26px,3.4vw,44px);line-height:1.15;max-width:26ch;text-wrap:balance}
+.vit-line b{box-shadow:inset 0 -.3em 0 var(--green)}
+
+.xp{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(40px,6vw,96px);align-items:center}
+.xp-copy{display:flex;flex-direction:column;gap:clamp(24px,3vw,36px);align-items:flex-start;min-width:0}
+.xp-card{position:relative;background:var(--cream-2);padding:clamp(28px,3vw,40px);display:flex;flex-direction:column;gap:16px;min-width:0}
+.xp-card .mono{color:var(--gray-ink)}
+.xp-badge{position:absolute;top:-18px;right:20px;background:var(--green);color:var(--ink);font-family:var(--f-display);font-weight:700;font-size:20px;text-transform:uppercase;padding:8px 16px;transform:rotate(6deg)}
+.xp-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.xp-tags span{border:1.5px solid var(--ink);border-radius:999px;padding:7px 14px;font-family:var(--f-display);font-weight:600;font-size:15px}
+
+.turmas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.turma{background:var(--panel);border:1px solid var(--line-dark);padding:28px 24px;display:flex;flex-direction:column;gap:12px;min-height:240px;text-decoration:none;color:var(--cream);transition:background .2s}
+.turma .mono{color:var(--gray)}
+.turma h3{font-size:clamp(28px,3vw,40px);color:var(--cream)}
+.turma .yr{margin-top:auto;font-family:var(--f-display);font-weight:700;font-size:clamp(48px,6vw,80px);line-height:.9;color:var(--green);font-variant-numeric:tabular-nums}
+.turma.next-t{background:transparent;border:1.5px dashed var(--green)}
+.turma .cta-t{margin-top:auto;font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
+.turma.next-t:hover{background:var(--green)}
+.turma.next-t:hover h3,.turma.next-t:hover .mono,.turma.next-t:hover .cta-t{color:var(--ink)}
+
+@media (max-width:1080px){.manifesto{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:980px){.arenas{grid-template-columns:1fr}}
+@media (max-width:860px){.wl,.vit,.xp{grid-template-columns:1fr}.wl-art{max-width:420px}}
+@media (max-width:760px){.turmas{grid-template-columns:1fr}.turma{min-height:0}}
+@media (max-width:600px){.manifesto{grid-template-columns:1fr}}
+
+.logos{grid-template-columns:repeat(6,minmax(0,1fr))}
+.logos .logo-tile.you{grid-column:auto/-1;aspect-ratio:auto;min-height:88px;flex-direction:row;align-items:center;justify-content:space-between}
+@media (max-width:980px){.logos{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:600px){.logos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.frame .plogo{width:72%;max-width:100%;max-height:58%;object-fit:contain;mix-blend-mode:lighten;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.proj:hover .frame .plogo{transform:scale(1.04)}
+.logos .logo-tile{aspect-ratio:auto;min-height:clamp(132px,13vw,168px)}
+.logos .logo-tile .nm{font-size:clamp(15px,1.45vw,20px)}
+.logos .logo-tile.has-logo img{flex:none;height:clamp(52px,5.2vw,72px);width:100%;margin-block:auto}
+.logos .logo-tile.you{min-height:88px}
+.viewfinder .slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:none;opacity:0;transition:opacity .6s ease}
+.viewfinder .slide.on{opacity:1}
+.viewfinder::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(16,16,16,.55),transparent 22%,transparent 72%,rgba(16,16,16,.7));pointer-events:none;z-index:1}
+.vf-hud,.vf-corner,.vf-cross,.shutter{z-index:2}
+.vf-hud.b{color:var(--cream)}
+@media (max-width:860px){.viewfinder{aspect-ratio:4/5;max-height:none}}
+.logo-tile.inv img,.logo-tile.inv:hover img{filter:grayscale(1) invert(1);mix-blend-mode:multiply}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#topo" aria-label="FlashZ, voltar ao topo"><img src="assets/logo-flashz-escuro.png" alt="FlashZ" width="80" height="34"></a>
+    <nav class="nav" aria-label="Seções">
+      <a href="#bastidores">Quem somos</a>
+      <a href="#hora-h">Operação</a>
+      <a href="#vitrine">Mídia espontânea</a>
+      <a href="#prata-da-casa">Projetos</a>
+      <a href="#escalacao">Clientes</a>
+      <a href="#express">Express</a>
+      <a href="#base">Projeto social</a>
+    </nav>
+    <a href="#apita-ai" class="cta"><span class="rec" aria-hidden="true"></span>Contato</a>
+  </div>
+</header>
+
+<main id="topo">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <div class="kicker">FlashZ // Foto oficial de grandes públicos</div>
+      <h1>Fotografia oficial<span class="br"></span>para grandes <span class="mark">públicos</span>.</h1>
+      <p class="lede">A FlashZ opera a fotografia oficial de eventos de grande porte, do clique à venda, com entrega rápida e a identidade visual de cada cliente. O público encontra e compra suas fotos com agilidade. O organizador ganha receita nova e divulgação, sem custo.</p>
+      <div class="hero-actions">
+        <a class="btn solid" href="#apita-ai">Fale com a gente <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn" href="#hora-h">Ver como funciona</a>
+      </div>
+      <div class="hero-meta">
+        <span><b>+10 mi</b> fotos por ano</span>
+        <span><b>+1.600</b> operações</span>
+        <span><b>R$ 0</b> de custo para o organizador</span>
+      </div>
+    </div>
+
+    <div class="viewfinder" id="vf">
+      <img class="slide on" src="assets/hero/fla3.jpg" alt="Foto FlashZ: Maracanã · Flamengo" data-label="Maracanã · Flamengo" width="800" height="1200">
+      <img class="slide" src="assets/hero/run3.jpg" alt="Foto FlashZ: Vascorrida" data-label="Vascorrida" width="800" height="1200" loading="lazy">
+      <img class="slide" src="assets/hero/lin1.jpg" alt="Foto FlashZ: Show · Liniker" data-label="Show · Liniker" width="800" height="1200" loading="lazy">
+      <img class="slide" src="assets/hero/bt1.jpg" alt="Foto FlashZ: Rio Pro Beach Tennis" data-label="Rio Pro Beach Tennis" width="800" height="1200" loading="lazy">
+      <img class="slide" src="assets/hero/flu3.jpg" alt="Foto FlashZ: Maracanã · Fluminense" data-label="Maracanã · Fluminense" width="800" height="1200" loading="lazy">
+      <img class="slide" src="assets/hero/cap2.jpg" alt="Foto FlashZ: Capital do Samba" data-label="Capital do Samba" width="800" height="1200" loading="lazy">
+      <img class="slide" src="assets/hero/xux2.jpg" alt="Foto FlashZ: Show · Xuxa" data-label="Show · Xuxa" width="800" height="1200" loading="lazy">
+      <img class="slide" src="assets/hero/fot3.jpg" alt="Foto FlashZ: Equipe FlashZ · Arena MRV" data-label="Equipe FlashZ · Arena MRV" width="800" height="1200" loading="lazy">
+      <span class="vf-corner tl"></span><span class="vf-corner tr"></span><span class="vf-corner bl"></span><span class="vf-corner br2"></span>
+      <div class="vf-hud t"><span class="on"><span class="rec" aria-hidden="true"></span>REC</span><span>1/2000 · f2.8</span></div>
+      <div class="vf-cross" aria-hidden="true"></div>
+      <div class="vf-hud b"><span id="vf-label">Maracanã · Flamengo</span><span id="shots">000 / 10M</span></div>
+      <div class="shutter" id="shutter"></div>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <div class="ticker-set"><span>Foto oficial</span><i></i><span>Grandes públicos</span><i></i><span>Entrega rápida</span><i></i><span>White label</span><i></i><span>+10 mi fotos por ano</span><i></i><span>Esporte</span><i></i><span>Shows</span><i></i><span>Festas</span><i></i><span>Fé</span><i></i><span>Empresas</span><i></i><span>+1.600 operações</span><i></i></div>
+    <div class="ticker-set"><span>Foto oficial</span><i></i><span>Grandes públicos</span><i></i><span>Entrega rápida</span><i></i><span>White label</span><i></i><span>+10 mi fotos por ano</span><i></i><span>Esporte</span><i></i><span>Shows</span><i></i><span>Festas</span><i></i><span>Fé</span><i></i><span>Empresas</span><i></i><span>+1.600 operações</span><i></i></div>
+  </div>
+</div>
+
+<!-- 01 BASTIDORES · quem somos -->
+<section class="sec" id="bastidores">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="stack">
+        <div class="kicker">01 // Quem somos</div>
+        <h2>Especialistas em operações<span class="br"></span>de grande <span class="mark">escala</span>.</h2>
+      </div>
+      <span class="sec-num">01 / 08</span>
+    </div>
+
+    <div class="about">
+      <div class="about-text">
+        <p class="big">Fotografia oficial de multidões, com entrega rápida e a marca de cada cliente em primeiro plano.</p>
+        <p class="lede">Fundada em 2024, no Rio de Janeiro, a FlashZ atua em competições esportivas, shows, festivais, celebrações religiosas e eventos corporativos. Fotógrafos, supervisores e tecnologia própria trabalham de forma integrada para que cada pessoa do público tenha acesso às suas fotos.</p>
+      </div>
+      <div class="facts" aria-label="Números da FlashZ">
+        <div class="fact"><span class="k">Desde</span><span class="v">2024<small> · Rio</small></span></div>
+        <div class="fact"><span class="k">Fotos por ano</span><span class="v">+10<small> mi</small></span></div>
+        <div class="fact"><span class="k">Operações</span><span class="v">+1.600</span></div>
+        <div class="fact"><span class="k">Custo para o organizador</span><span class="v">R$ 0</span></div>
+      </div>
+    </div>
+
+    <div class="manifesto">
+      <div class="mf"><span class="mono">Grande público</span><h3>Escala sem perder qualidade</h3><p>Estádios lotados, provas com milhares de atletas, festivais de vários dias. A operação é dimensionada para cada público.</p></div>
+      <div class="mf"><span class="mono">Entrega rápida</span><h3>Fotos disponíveis com agilidade</h3><p>Tecnologia própria e reconhecimento facial permitem que cada pessoa encontre e compre suas fotos enquanto o evento ainda está na memória.</p></div>
+      <div class="mf"><span class="mono">White label</span><h3>Operação personalizada</h3><p>Plataforma, colete, cartão e comunicação com a identidade de cada cliente. Cada operação é desenhada do zero.</p></div>
+      <div class="mf"><span class="mono">Transparência</span><h3>Dados em tempo real</h3><p>Cada organizador recebe um dashboard com fotos, vendas e dados do público atualizados ao vivo.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 HORA H · o que fazemos -->
+<section class="sec dark" id="hora-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="stack">
+        <div class="kicker">02 // Operação · o que fazemos</div>
+        <h2>Do primeiro clique<span class="br"></span>à <span class="mark">venda</span>.</h2>
+        <p class="lede">Uma operação consistente em qualquer formato de evento, do esporte ao entretenimento, com o mesmo padrão de qualidade.</p>
+      </div>
+      <span class="sec-num">02 / 08</span>
+    </div>
+
+    <div class="arenas-head"><h3>Segmentos atendidos</h3><span class="mono">Esporte, entretenimento, fé e corporativo</span></div>
+    <div class="arenas">
+      <div class="arena"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="la" cx="32" cy="32" r="22"/><path class="la" d="M32 21l9 7-3 11H26l-3-11z"/><path class="la" d="M32 10v11M41 28l12-4M38 39l7 10M26 39l-7 10M23 28l-12-4"/><circle class="la-dot" cx="32" cy="30" r="3"/></svg><span class="t">Futebol</span><span class="s">Estádios e arenas</span></div>
+      <div class="arena"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="la" d="M12 54V14M52 54V14"/><path class="la" d="M12 14h40v10H12z"/><path class="la" d="M6 54h52"/><path class="la" d="M24 54c4-8 8-12 12-14"/><circle class="la-dot" cx="38" cy="36" r="3"/></svg><span class="t">Corrida</span><span class="s">Largada à chegada</span></div>
+      <div class="arena"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="la" d="M14 12h36v22H14z"/><path class="la" d="M24 26h16v8H24z"/><path class="la" d="M24 34l3 18h10l3-18"/><path class="la" d="M28 34l6 18M36 34l-6 18"/><circle class="la-dot" cx="44" cy="20" r="3"/></svg><span class="t">Basquete</span><span class="s">Quadra e ginásio</span></div>
+      <div class="arena"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="la" cx="32" cy="32" r="22"/><path class="la" d="M32 10c-6 10-6 22 0 30M14 22c10 2 22 8 28 18M50 22c-8 8-20 14-30 16M32 40c6 6 12 10 18 10"/><circle class="la-dot" cx="32" cy="40" r="3"/></svg><span class="t">Vôlei</span><span class="s">Quadra e areia</span></div>
+      <div class="arena"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="la" d="M20 30c0-10 6-18 16-18s14 6 14 14v8c0 8-6 14-14 14h-6c-6 0-10-4-10-10z"/><path class="la" d="M20 30h12c4 0 6 3 6 6"/><path class="la" d="M24 48v8h20v-8"/><circle class="la-dot" cx="42" cy="22" r="3"/></svg><span class="t">Lutas</span><span class="s">Ringue e octógono</span></div>
+      <div class="arena"><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="la" x="24" y="8" width="16" height="26" rx="8"/><path class="la" d="M16 28c0 9 7 16 16 16s16-7 16-16"/><path class="la" d="M32 44v12M22 56h20"/><circle class="la-dot" cx="32" cy="18" r="3"/></svg><span class="t">Shows e festivais</span><span class="s">Palco e plateia</span></div>
+      <div class="arena"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="la" d="M32 6v10"/><circle class="la" cx="32" cy="32" r="16"/><path class="la" d="M16 32h32M32 16c-6 5-6 27 0 32M32 16c6 5 6 27 0 32"/><path class="la" d="M8 14l4 4M56 14l-4 4M8 52l4-4M56 52l-4-4"/><circle class="la-dot" cx="40" cy="26" r="3"/></svg><span class="t">Festas</span><span class="s">Pista cheia</span></div>
+      <div class="arena"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="la" d="M18 56V28c0-8 6-16 14-16s14 8 14 16v28"/><path class="la" d="M12 56h40"/><path class="la" d="M32 22v20M25 30h14"/><path class="la" d="M8 18l4 3M56 18l-4 3M32 2v4"/><circle class="la-dot" cx="32" cy="30" r="3"/></svg><span class="t">Cultos e missas</span><span class="s">Celebrações</span></div>
+      <div class="arena"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="la" d="M24 6l8 14 8-14"/><rect class="la" x="16" y="20" width="32" height="38" rx="4"/><circle class="la" cx="32" cy="34" r="6"/><path class="la" d="M24 50h16"/><circle class="la-dot" cx="32" cy="34" r="2.5"/></svg><span class="t">Corporativo</span><span class="s">Eventos de empresa</span></div>
+    </div>
+
+    <div class="play">
+      <article class="step">
+        <span class="n">01 · Cobertura</span>
+        <svg viewBox="0 0 72 72" aria-hidden="true"><path class="la" d="M8 52c10-22 46-22 56 0"/><path class="la" d="M16 52c8-14 32-14 40 0"/><path class="la" d="M6 52h60"/><circle class="la-dot" cx="36" cy="30" r="3.5"/></svg>
+        <h3>Fotógrafos no evento inteiro</h3>
+        <p>Equipe uniformizada posicionada em todos os setores, do início ao fim do evento.</p>
+      </article>
+      <article class="step">
+        <span class="n">02 · Supervisão</span>
+        <svg viewBox="0 0 72 72" aria-hidden="true"><path class="la" d="M10 36c8-12 18-18 26-18s18 6 26 18c-8 12-18 18-26 18s-18-6-26-18z"/><circle class="la" cx="36" cy="36" r="8"/><circle class="la-dot" cx="36" cy="36" r="3"/></svg>
+        <h3>Supervisor ao vivo</h3>
+        <p>Um supervisor da FlashZ coordena a operação durante o evento, ajusta posições e garante a qualidade.</p>
+      </article>
+      <article class="step">
+        <span class="n">03 · Entrega</span>
+        <svg viewBox="0 0 72 72" aria-hidden="true"><path class="la" d="M14 24v-8h8M50 16h8v8M58 48v8h-8M22 56h-8v-8"/><circle class="la" cx="36" cy="32" r="8"/><path class="la" d="M24 50c3-6 7-9 12-9s9 3 12 9"/><circle class="la-dot" cx="36" cy="32" r="2.5"/></svg>
+        <h3>Reconhecimento facial</h3>
+        <p>O QR code do cartão leva o público direto ao reconhecimento facial, e cada pessoa encontra suas fotos sem precisar percorrer galerias.</p>
+      </article>
+      <article class="step">
+        <span class="n">04 · Venda</span>
+        <svg viewBox="0 0 72 72" aria-hidden="true"><rect class="la" x="22" y="10" width="28" height="52" rx="5"/><path class="la" d="M28 22h16v16H28z"/><path class="la" d="M30 50h12"/><circle class="la-dot" cx="44" cy="22" r="3"/></svg>
+        <h3>A foto vira receita</h3>
+        <p>O público compra a foto e a receita é acompanhada pelo organizador em tempo real no dashboard.</p>
+      </article>
+    </div>
+
+    <div class="wl">
+      <div class="wl-copy">
+        <div class="kicker">White label</div>
+        <h3 class="wl-title">A operação é nossa.<span class="br"></span>A marca é sua.</h3>
+        <p>Cada cliente recebe uma operação desenhada do zero, com a própria identidade em todos os pontos de contato com o público.</p>
+        <ul class="wl-list">
+          <li><span class="dot"></span>Plataforma de fotos com a marca e as cores do evento</li>
+          <li><span class="dot"></span>Colete e cartão do fotógrafo na cor do cliente</li>
+          <li><span class="dot"></span>Comunicação no local e nas redes com a identidade do evento</li>
+          <li><span class="dot"></span>Dashboard exclusivo com dados em tempo real</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="gains">
+      <ul class="gains-list">
+        <li><span class="dot"></span><div><b>Receita nova</b><span>Um produto que o evento ainda não vendia, entrando toda edição.</span></div></li>
+        <li><span class="dot"></span><div><b>Mídia espontânea</b><span>Fotos compradas são compartilhadas nas redes. <a href="#vitrine">Entenda o efeito ↓</a></span></div></li>
+        <li><span class="dot"></span><div><b>Transparência total</b><span>Fotos, vendas e dados do público num dashboard em tempo real.</span></div></li>
+        <li><span class="dot"></span><div><b>Experiência</b><span>Uma lembrança oficial do dia que o público quer guardar.</span></div></li>
+      </ul>
+      <div class="zero">
+        <div class="kicker">O que vocês ganham</div>
+        <div class="num">R$ 0</div>
+        <p>de custo para o organizador. A FlashZ captura e comercializa as fotos, e o organizador recebe uma nova fonte de receita.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 VITRINE · mídia espontânea -->
+<section class="sec" id="vitrine">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="stack">
+        <div class="kicker">03 // Mídia espontânea</div>
+        <h2>Quem compra foto,<span class="br"></span>posta <span class="mark">foto</span>.</h2>
+        <p class="lede">Cada foto vendida tende a virar uma publicação, e cada publicação leva a marca do evento a amigos, familiares e seguidores. É divulgação orgânica e gratuita, gerada ao mesmo tempo que a receita.</p>
+      </div>
+      <span class="sec-num">03 / 08</span>
+    </div>
+
+    <div class="vit">
+      <ol class="loop">
+        <li><span class="ln">01</span><div><b>Clique</b><span>O fotógrafo registra os momentos mais marcantes do evento.</span></div></li>
+        <li><span class="ln">02</span><div><b>Compra</b><span>A pessoa se encontra pelo rosto e compra a foto oficial.</span></div></li>
+        <li><span class="ln">03</span><div><b>Post</b><span>A foto é publicada nos stories e no feed com a marca do evento.</span></div></li>
+        <li><span class="ln">04</span><div><b>Alcance</b><span>A rede de cada pessoa vê, comenta e passa a conhecer o evento.</span></div></li>
+      </ol>
+
+      <div class="phone" aria-label="Exemplo ilustrativo de story com foto oficial do evento" role="img">
+        <div class="phone-top"><span class="av"></span><span class="mono">seu.evento</span><span class="mono dim">· foto oficial</span></div>
+        <div class="phone-pic">
+          <svg viewBox="0 0 200 260" aria-hidden="true">
+            <path class="la" d="M20 260c6-40 20-60 40-60s34 20 40 60"/><circle class="la" cx="60" cy="176" r="16"/><path class="la" d="M44 210l-18-56M76 210l16-60"/>
+            <path class="la" d="M100 260c6-44 22-66 44-66s38 22 44 66"/><circle class="la" cx="144" cy="168" r="18"/><path class="la" d="M126 204l-10-70M162 204l14-72"/>
+            <path class="la" d="M20 70h160"/><path class="la" d="M40 70c20-30 100-30 120 0"/>
+            <circle class="la-dot" cx="176" cy="132" r="5"/>
+          </svg>
+          <span class="wm">Foto oficial</span>
+        </div>
+        <div class="phone-bot"><span class="pill">Marcar amigos</span><span class="pill g">Compartilhar</span></div>
+      </div>
+    </div>
+
+    <p class="vit-line">Cada foto vendida gera valor duas vezes: em <b>receita</b> e em <b>divulgação</b>.</p>
+  </div>
+</section>
+
+<!-- 04 PRATA DA CASA · projetos autorais -->
+<section class="sec" id="prata-da-casa" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="stack">
+        <div class="kicker">04 // Projetos autorais</div>
+        <h2>Marcas próprias,<span class="br"></span>criadas para cada <span class="mark">torcida</span>.</h2>
+        <p class="lede">Projetos desenvolvidos pela FlashZ para que cada torcida tenha um canal próprio para encontrar suas fotos.</p>
+      </div>
+      <span class="sec-num">04 / 08</span>
+    </div>
+
+    <div class="projects">
+      <article class="proj">
+        <div class="frame">
+          <span class="tag">Rio de Janeiro</span>
+          <span class="vf-corner tl"></span><span class="vf-corner tr"></span><span class="vf-corner bl"></span><span class="vf-corner br2"></span>
+          <img class="plogo" src="assets/projetos/to-no-maraca.png" alt="Logo Tô No Maraca" loading="lazy">
+          <span class="idx">01 / 06</span>
+        </div>
+        <div class="proj-meta"><h3>Tô No Maraca</h3><span class="mono">Maracanã</span><span class="club">Rio de Janeiro</span></div>
+      </article>
+      <article class="proj">
+        <div class="frame">
+          <span class="tag">Rio de Janeiro</span>
+          <span class="vf-corner tl"></span><span class="vf-corner tr"></span><span class="vf-corner bl"></span><span class="vf-corner br2"></span>
+          <img class="plogo" src="assets/projetos/to-no-caldeirao.png" alt="Logo Tô No Caldeirão" loading="lazy">
+          <span class="idx">02 / 06</span>
+        </div>
+        <div class="proj-meta"><h3>Tô No Caldeirão</h3><span class="mono">São Januário</span><span class="club">Vasco</span></div>
+      </article>
+      <article class="proj">
+        <div class="frame">
+          <span class="tag">Rio de Janeiro</span>
+          <span class="vf-corner tl"></span><span class="vf-corner tr"></span><span class="vf-corner bl"></span><span class="vf-corner br2"></span>
+          <img class="plogo" src="assets/projetos/fotos-nilton-santos.png" alt="Logo Fotos Nilton Santos" loading="lazy">
+          <span class="idx">03 / 06</span>
+        </div>
+        <div class="proj-meta"><h3>Fotos Nilton Santos</h3><span class="mono">Estádio Nilton Santos</span><span class="club">Botafogo</span></div>
+      </article>
+      <article class="proj">
+        <div class="frame">
+          <span class="tag">Belo Horizonte</span>
+          <span class="vf-corner tl"></span><span class="vf-corner tr"></span><span class="vf-corner bl"></span><span class="vf-corner br2"></span>
+          <img class="plogo" src="assets/projetos/eu-na-arena-mrv.png" alt="Logo Eu Na Arena MRV" loading="lazy">
+          <span class="idx">04 / 06</span>
+        </div>
+        <div class="proj-meta"><h3>Eu Na Arena MRV</h3><span class="mono">Arena MRV</span><span class="club">Atlético Mineiro</span></div>
+      </article>
+      <article class="proj">
+        <div class="frame">
+          <span class="tag">Campinas</span>
+          <span class="vf-corner tl"></span><span class="vf-corner tr"></span><span class="vf-corner bl"></span><span class="vf-corner br2"></span>
+          <img class="plogo" src="assets/projetos/to-no-majestoso.png" alt="Logo Tô No Majestoso" loading="lazy">
+          <span class="idx">05 / 06</span>
+        </div>
+        <div class="proj-meta"><h3>Tô No Majestoso</h3><span class="mono">Estádio Moisés Lucarelli</span><span class="club">Ponte Preta</span></div>
+      </article>
+      <article class="proj">
+        <div class="frame">
+          <span class="tag">Fortaleza</span>
+          <span class="vf-corner tl"></span><span class="vf-corner tr"></span><span class="vf-corner bl"></span><span class="vf-corner br2"></span>
+          <img class="plogo" src="assets/projetos/to-no-jogo-do-vozao.png" alt="Logo Tô No Jogo do Vozão" loading="lazy">
+          <span class="idx">06 / 06</span>
+        </div>
+        <div class="proj-meta"><h3>Tô No Jogo do Vozão</h3><span class="mono">Arena Castelão</span><span class="club">Ceará Sporting Club</span></div>
+      </article>
+    </div>
+    <div class="proj-sum"><span><b>6</b> projetos</span><span><b>6</b> estádios</span><span><b>4</b> cidades</span><span>RJ · MG · SP · CE</span>  </div>
+</section>
+
+<!-- BIG NUMBER -->
+<section class="band dark" aria-label="Prova">
+  <div class="wrap">
+    <div class="kicker">A prova // em números</div>
+    <div class="num" id="bignum">+10 mi</div>
+    <p>fotos por ano, em mais de 1.600 operações</p>
+  </div>
+</section>
+
+<!-- 05 ESCALAÇÃO · clientes -->
+<section class="sec" id="escalacao">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="stack">
+        <div class="kicker">05 // Clientes</div>
+        <h2>Quem confia<span class="br"></span>na <span class="mark">FlashZ</span>.</h2>
+        <p class="lede">Clubes, ligas, provas, festivais, festas, igrejas e marcas que já operaram com a FlashZ.</p>
+      </div>
+      <span class="sec-num">05 / 08</span>
+    </div>
+
+    <div class="logos-head">
+      <h3>Nossos clientes</h3>
+      <span class="mono">40 clientes · ordem alfabética</span>
+    </div>
+    <div class="logos">
+      <div class="logo-tile has-logo knock" data-logo="30e"><span class="i">01</span><img src="assets/clientes/30e.png" alt="30e" loading="lazy"><span class="cap">30e</span></div>
+      <div class="logo-tile has-logo" data-logo="arena-elo-mane-garrincha"><span class="i">02</span><img src="assets/clientes/arena-elo-mane-garrincha.png" alt="Arena Elo" loading="lazy"><span class="cap">Arena Elo</span></div>
+      <div class="logo-tile has-logo" data-logo="atletico-mineiro"><span class="i">03</span><img src="assets/clientes/atletico-mineiro.svg" alt="Atlético Mineiro" loading="lazy"><span class="cap">Atlético Mineiro</span></div>
+      <div class="logo-tile has-logo" data-logo="bahia"><span class="i">04</span><img src="assets/clientes/bahia.svg" alt="Bahia" loading="lazy"><span class="cap">Bahia</span></div>
+      <div class="logo-tile has-logo" data-logo="botafogo"><span class="i">05</span><img src="assets/clientes/botafogo.svg" alt="Botafogo" loading="lazy"><span class="cap">Botafogo</span></div>
+      <div class="logo-tile has-logo" data-logo="capital-do-samba"><span class="i">06</span><img src="assets/clientes/capital-do-samba.png" alt="Capital do Samba" loading="lazy"><span class="cap">Capital do Samba</span></div>
+      <div class="logo-tile has-logo" data-logo="cbb"><span class="i">07</span><img src="assets/clientes/cbb.png" alt="CBB, Confederação Brasileira de Basketball" loading="lazy"><span class="cap">CBB</span></div>
+      <div class="logo-tile has-logo" data-logo="ceara-sporting-club"><span class="i">08</span><img src="assets/clientes/ceara-sporting-club.svg" alt="Ceará SC" loading="lazy"><span class="cap">Ceará SC</span></div>
+      <div class="logo-tile has-logo knock" data-logo="copa-fla-maraca"><span class="i">09</span><img src="assets/clientes/copa-fla-maraca.png" alt="Copa Fla Maraca" loading="lazy"><span class="cap">Copa Fla Maraca</span></div>
+      <div class="logo-tile has-logo" data-logo="espaco-hall"><span class="i">10</span><img src="assets/clientes/espaco-hall.png" alt="Espaço Hall" loading="lazy"><span class="cap">Espaço Hall</span></div>
+      <div class="logo-tile has-logo" data-logo="festa-do-tomate"><span class="i">11</span><img src="assets/clientes/festa-do-tomate.png" alt="Festa do Tomate" loading="lazy"><span class="cap">Festa do Tomate</span></div>
+      <div class="logo-tile has-logo" data-logo="festival-de-verao"><span class="i">12</span><img src="assets/clientes/festival-de-verao.png" alt="Festival de Verão" loading="lazy"><span class="cap">Festival de Verão</span></div>
+      <div class="logo-tile has-logo" data-logo="fla-run"><span class="i">13</span><img src="assets/clientes/fla-run.png" alt="Fla Run" loading="lazy"><span class="cap">Fla Run</span></div>
+      <div class="logo-tile has-logo" data-logo="flamengo"><span class="i">14</span><img src="assets/clientes/flamengo.svg" alt="Flamengo" loading="lazy"><span class="cap">Flamengo</span></div>
+      <div class="logo-tile has-logo" data-logo="fluminense"><span class="i">15</span><img src="assets/clientes/fluminense.svg" alt="Fluminense" loading="lazy"><span class="cap">Fluminense</span></div>
+      <div class="logo-tile has-logo" data-logo="gh-music"><span class="i">16</span><img src="assets/clientes/gh-music.png" alt="GH Music" loading="lazy"><span class="cap">GH Music</span></div>
+      <div class="logo-tile has-logo inv" data-logo="igreja-sao-jorge"><span class="i">17</span><img src="assets/clientes/igreja-sao-jorge.png" alt="Igreja São Jorge" loading="lazy"><span class="cap">Igreja São Jorge</span></div>
+      <div class="logo-tile has-logo" data-logo="le-canton"><span class="i">18</span><img src="assets/clientes/le-canton.png" alt="Le Canton" loading="lazy"><span class="cap">Le Canton</span></div>
+      <div class="logo-tile has-logo" data-logo="madinbrazza"><span class="i">19</span><img src="assets/clientes/madinbrazza.png" alt="Madinbrazza" loading="lazy"><span class="cap">Madinbrazza</span></div>
+      <div class="logo-tile has-logo" data-logo="maracana"><span class="i">20</span><img src="assets/clientes/maracana.png" alt="Maracanã" loading="lazy"><span class="cap">Maracanã</span></div>
+      <div class="logo-tile has-logo" data-logo="metropoles"><span class="i">21</span><img src="assets/clientes/metropoles.png" alt="Metrópoles" loading="lazy"><span class="cap">Metrópoles</span></div>
+      <div class="logo-tile has-logo" data-logo="nada-mal"><span class="i">22</span><img src="assets/clientes/nada-mal.png" alt="Nada Mal" loading="lazy"><span class="cap">Nada Mal</span></div>
+      <div class="logo-tile has-logo" data-logo="nbb"><span class="i">23</span><img src="assets/clientes/nbb.png" alt="NBB" loading="lazy"><span class="cap">NBB</span></div>
+      <div class="logo-tile has-logo" data-logo="notre-dame"><span class="i">24</span><img src="assets/clientes/notre-dame.png" alt="Escola Notre Dame" loading="lazy"><span class="cap">Escola Notre Dame</span></div>
+      <div class="logo-tile has-logo" data-logo="nubank-parque"><span class="i">25</span><img src="assets/clientes/nubank-parque.png" alt="Nubank Parque" loading="lazy"><span class="cap">Nubank Parque</span></div>
+      <div class="logo-tile has-logo knock" data-logo="omni-festival"><span class="i">26</span><img src="assets/clientes/omni-festival.png" alt="Omni Festival" loading="lazy"><span class="cap">Omni Festival</span></div>
+      <div class="logo-tile has-logo" data-logo="orlando-city"><span class="i">27</span><img src="assets/clientes/orlando-city.png" alt="Orlando City" loading="lazy"><span class="cap">Orlando City</span></div>
+      <div class="logo-tile has-logo" data-logo="ponte-preta"><span class="i">28</span><img src="assets/clientes/ponte-preta.svg" alt="Ponte Preta" loading="lazy"><span class="cap">Ponte Preta</span></div>
+      <div class="logo-tile has-logo" data-logo="porsche-cup"><span class="i">29</span><img src="assets/clientes/porsche-cup.png" alt="Porsche Cup" loading="lazy"><span class="cap">Porsche Cup</span></div>
+      <div class="logo-tile has-logo" data-logo="rede-ronaldo"><span class="i">30</span><img src="assets/clientes/rede-ronaldo.png" alt="Rede Ronaldo" loading="lazy"><span class="cap">Rede Ronaldo</span></div>
+      <div class="logo-tile has-logo" data-logo="rio-pro-beach-tennis"><span class="i">31</span><img src="assets/clientes/rio-pro-beach-tennis.png" alt="Rio Pro Beach Tennis" loading="lazy"><span class="cap">Rio Pro Beach Tennis</span></div>
+      <div class="logo-tile has-logo knock" data-logo="santa-sexta"><span class="i">32</span><img src="assets/clientes/santa-sexta.png" alt="Santa Sexta" loading="lazy"><span class="cap">Santa Sexta</span></div>
+      <div class="logo-tile has-logo knock" data-logo="sls"><span class="i">33</span><img src="assets/clientes/sls.png" alt="SLS" loading="lazy"><span class="cap">SLS</span></div>
+      <div class="logo-tile has-logo" data-logo="time-forte"><span class="i">34</span><img src="assets/clientes/time-forte.png" alt="Time Forte" loading="lazy"><span class="cap">Time Forte</span></div>
+      <div class="logo-tile has-logo" data-logo="us-soccer"><span class="i">35</span><img src="assets/clientes/us-soccer.svg" alt="US Soccer" loading="lazy"><span class="cap">US Soccer</span></div>
+      <div class="logo-tile has-logo" data-logo="uts-rio"><span class="i">36</span><img src="assets/clientes/uts-rio.png" alt="UTS" loading="lazy"><span class="cap">UTS</span></div>
+      <div class="logo-tile has-logo" data-logo="vasco"><span class="i">37</span><img src="assets/clientes/vasco.svg" alt="Vasco" loading="lazy"><span class="cap">Vasco</span></div>
+      <div class="logo-tile has-logo" data-logo="vascorrida"><span class="i">38</span><img src="assets/clientes/vascorrida.png" alt="Vascorrida" loading="lazy"><span class="cap">Vascorrida</span></div>
+      <div class="logo-tile has-logo" data-logo="vega-sports"><span class="i">39</span><img src="assets/clientes/vega-sports.png" alt="Vega Sports" loading="lazy"><span class="cap">Vega Sports</span></div>
+      <div class="logo-tile has-logo knock" data-logo="village-rio"><span class="i">40</span><img src="assets/clientes/village-rio.png" alt="Village Rio" loading="lazy"><span class="cap">Village Rio</span></div>
+      <a class="logo-tile you" href="#apita-ai"><span class="i">Sua marca</span><span class="nm">Seja nosso cliente →</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- 06 FLASHZ EXPRESS -->
+<section class="sec" id="express" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="xp">
+      <div class="xp-copy">
+        <div class="kicker">06 // FlashZ Express · novo</div>
+        <h2>Fotografia oficial<span class="br"></span>para eventos <span class="mark">privados</span>.</h2>
+        <p class="lede">O FlashZ Express leva a operação da FlashZ para festas privadas e casamentos, com a mesma tecnologia dos grandes eventos em formato adaptado.</p>
+        <a class="btn solid" href="#apita-ai" data-pick="express">Solicitar proposta <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+      <div class="xp-card">
+        <span class="xp-badge">Novo</span>
+        <span class="mono">Para quem é</span>
+        <div class="xp-tags"><span>Casamentos</span><span>Aniversários</span><span>15 anos</span><span>Formaturas</span><span>Festas privadas</span></div>
+        <span class="mono">O que está incluído</span>
+        <ul class="wl-list">
+          <li><span class="dot"></span>Convidados se encontram nas fotos pelo rosto</li>
+          <li><span class="dot"></span>Galeria personalizada com a identidade do evento</li>
+          <li><span class="dot"></span>Fotos disponíveis com agilidade</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 BASE · projeto social -->
+<section class="sec dark" id="base">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="stack">
+        <div class="kicker">07 // Projeto social</div>
+        <h2>Da comunidade<span class="br"></span>para o <span class="mark">mercado</span>.</h2>
+        <p class="lede">O projeto social da FlashZ forma novos profissionais da fotografia. Quem conclui a turma já sai com oportunidade real de trabalho.</p>
+      </div>
+      <span class="sec-num">07 / 08</span>
+    </div>
+
+    <div class="turmas">
+      <article class="turma">
+        <span class="mono">Turma 01</span>
+        <h3>Rocinha</h3>
+        <span class="yr">2025</span>
+      </article>
+      <article class="turma">
+        <span class="mono">Turma 02</span>
+        <h3>São Januário</h3>
+        <span class="yr">2026</span>
+      </article>
+      <a class="turma next-t" href="#apita-ai" data-pick="social">
+        <span class="mono">Próxima turma</span>
+        <h3>Em breve</h3>
+        <span class="cta-t">Receber novidades →</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 08 APITA AÍ · contato -->
+<section class="sec" id="apita-ai">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="stack">
+        <div class="kicker">08 // Contato</div>
+        <h2>Vamos planejar<span class="br"></span>o seu próximo <span class="mark">evento</span>?</h2>
+        <p class="lede">Conte um pouco sobre o seu evento. Nossa equipe retorna com uma proposta de próximo passo.</p>
+      </div>
+      <span class="sec-num">08 / 08</span>
+    </div>
+
+    <div class="contact">
+      <div class="contact-left">
+        <div class="who">
+          <span class="mono">Perfil</span>
+          <div class="chips" role="group" aria-label="Quem está falando">
+            <button class="chip" type="button" data-who="clube" aria-pressed="true">Clube ou liga</button>
+            <button class="chip" type="button" data-who="corrida" aria-pressed="false">Corrida ou prova</button>
+            <button class="chip" type="button" data-who="show" aria-pressed="false">Show ou festival</button>
+            <button class="chip" type="button" data-who="arena" aria-pressed="false">Arena ou casa</button>
+            <button class="chip" type="button" data-who="empresa" aria-pressed="false">Empresa ou igreja</button>
+            <button class="chip" type="button" data-who="express" aria-pressed="false">Festa ou casamento</button>
+            <button class="chip" type="button" data-who="social" aria-pressed="false">Projeto social</button>
+            <button class="chip" type="button" data-who="foto" aria-pressed="false">Fotógrafo</button>
+            <button class="chip" type="button" data-who="parceria" aria-pressed="false">Marca ou imprensa</button>
+          </div>
+        </div>
+        <form class="msg" id="msgform" novalidate>
+          <label class="mono" for="msgtext">Sua mensagem, já rascunhada</label>
+          <textarea id="msgtext" name="msgtext"></textarea>
+          <div class="msg-actions">
+            <span class="status" id="status" role="status"></span>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn ghost" type="submit">Copiar</button>
+              <a class="btn" id="wa-send" href="https://wa.me/5521969721615" target="_blank" rel="noopener">Mandar no WhatsApp <span class="arrow" aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div>
+        <div class="channels">
+          <div class="ch"><div><span class="k">E-mail · Duda</span><span class="v" id="c-mail1">duda@flashz.com.br</span></div><button class="copy" type="button" data-copy="c-mail1">Copiar</button></div>
+          <div class="ch"><div><span class="k">E-mail · Marcelo</span><span class="v" id="c-mail2">marcelo@flashz.com.br</span></div><button class="copy" type="button" data-copy="c-mail2">Copiar</button></div>
+          <div class="ch"><div><span class="k">WhatsApp</span><span class="v" id="c-zap1">+55 21 96972-1615</span></div><a class="copy" href="https://wa.me/5521969721615" target="_blank" rel="noopener">Abrir</a></div>
+          <div class="ch"><div><span class="k">WhatsApp</span><span class="v" id="c-zap2">+55 21 99996-6378</span></div><a class="copy" href="https://wa.me/5521999966378" target="_blank" rel="noopener">Abrir</a></div>
+          <div class="ch"><div><span class="k">Instagram</span><span class="v" id="c-insta">@flashz.foto</span></div><a class="copy" href="https://www.instagram.com/flashz.foto/" target="_blank" rel="noopener">Seguir</a></div>
+        </div>
+        <div class="next">
+          <span class="mono">Próximo passo</span>
+          <p>Uma reunião de 30 minutos ou uma operação piloto no seu próximo evento.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <img src="assets/logo-flashz-verde.png" alt="FlashZ" width="104" height="44">
+      <span class="mono">Foto oficial // Fotógrafo 01</span>
+    </div>
+    <div class="foot-line">
+      <span class="mono">© 2026 FlashZ · Rio de Janeiro</span>
+      <a class="mono" href="#topo" style="text-decoration:none">Voltar ao topo ↑</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* contador de cliques no visor + flash */
+  var shots = document.getElementById('shots');
+  var shutter = document.getElementById('shutter');
+  var n = 0;
+  function fmt(v){ return String(v).padStart(3,'0'); }
+  if (!reduce && shots && shutter) {
+    setInterval(function(){
+      n = (n + 1) % 1000;
+      shots.textContent = fmt(n) + ' / 10M';
+    }, 420);
+  }
+
+  /* fotos reais alternando no visor */
+  var slides = document.querySelectorAll('#vf .slide');
+  var lab = document.getElementById('vf-label');
+  var cur = 0;
+  if (!reduce && slides.length > 1) {
+    setInterval(function(){
+      slides[cur].classList.remove('on');
+      cur = (cur + 1) % slides.length;
+      slides[cur].classList.add('on');
+      if (lab) lab.textContent = slides[cur].dataset.label;
+      if (shutter) { shutter.classList.remove('go'); void shutter.offsetWidth; shutter.classList.add('go'); }
+    }, 3400);
+  }
+
+  /* mensagem rascunhada por tipo de contato */
+  var drafts = {
+    clube: 'Olá, FlashZ! Sou do [clube ou liga] e quero entender como funciona a fotografia oficial nos nossos jogos. Podemos agendar uma conversa?',
+    corrida: 'Olá, FlashZ! Organizo a [nome da prova], com cerca de [n] atletas. Quero foto oficial no percurso e na chegada. Como funciona?',
+    show: 'Olá, FlashZ! Sou da [produtora ou festival] e quero foto oficial do público no nosso próximo evento, dia [data]. Podemos conversar?',
+    arena: 'Olá, FlashZ! Falo pela [arena ou casa de shows]. Queremos uma operação de foto oficial na nossa agenda de eventos. Como seria um teste?',
+    empresa: 'Olá, FlashZ! Sou da [empresa ou igreja] e vamos reunir cerca de [n] pessoas no dia [data]. Queremos foto oficial com a nossa marca. Como funciona?',
+    express: 'Olá, FlashZ! Quero o FlashZ Express na minha [festa ou casamento], dia [data], com cerca de [n] convidados. Como funciona?',
+    social: 'Olá, FlashZ! Quero saber da próxima turma do projeto social de vocês. [Quero participar / Quero apoiar]',
+    foto: 'Olá, FlashZ! Sou fotógrafo(a) de [cidade] e tenho interesse em fazer parte da equipe. Meu portfólio: [link].',
+    parceria: 'Olá, FlashZ! Sou de [marca ou veículo] e quero conversar sobre uma parceria ou pauta.'
+  };
+  var ta = document.getElementById('msgtext');
+  var chips = document.querySelectorAll('.chip');
+  var wa = document.getElementById('wa-send');
+  function syncWa(){ wa.href = 'https://wa.me/5521969721615?text=' + encodeURIComponent(ta.value); }
+  ta.addEventListener('input', syncWa);
+  function pick(key){
+    chips.forEach(function(c){ c.setAttribute('aria-pressed', c.dataset.who === key ? 'true' : 'false'); });
+    ta.value = drafts[key];
+    syncWa();
+  }
+  chips.forEach(function(c){ c.addEventListener('click', function(){ pick(c.dataset.who); }); });
+  document.querySelectorAll('[data-pick]').forEach(function(a){ a.addEventListener('click', function(){ pick(a.dataset.pick); }); });
+  if (!ta.value) pick('clube');
+
+  var status = document.getElementById('status');
+  function copyText(text, el, done){
+    function fallback(){
+      if (el && el.select) { el.focus(); el.select(); }
+      else if (el) { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+      done('Selecionado. Use Ctrl/Cmd + C');
+    }
+    try {
+      navigator.clipboard.writeText(text).then(function(){ done('Copiado!'); }, fallback);
+    } catch(e){ fallback(); }
+  }
+  document.getElementById('msgform').addEventListener('submit', function(e){
+    e.preventDefault();
+    copyText(ta.value, ta, function(m){ status.textContent = m === 'Copiado!' ? 'Copiado! Agora é só colar no canal que preferir.' : m; });
+  });
+  document.querySelectorAll('button.copy').forEach(function(b){
+    b.addEventListener('click', function(){
+      var el = document.getElementById(b.dataset.copy);
+      copyText(el.textContent.trim(), el, function(m){ b.textContent = m === 'Copiado!' ? 'Copiado' : 'Selecionado'; setTimeout(function(){ b.textContent = 'Copiar'; }, 1600); });
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
