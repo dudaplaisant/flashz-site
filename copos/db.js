@@ -1,4 +1,4 @@
-/* Copos 30e · conexão com o Supabase.
+/* Venda de copos FlashZ · conexão com o Supabase.
    Oferece ao app a mesma interface de banco que ele já usava
    (collection/doc, add/update/set/delete, onSnapshot), gravando nas tabelas do Supabase. */
 (() => {
