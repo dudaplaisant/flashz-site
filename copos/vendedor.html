@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Acerto do vendedor · Venda de copos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Nunito+Sans:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ECEBDF;--deep:#E4E3D6;--panel:#F5F4EC;--line:#D2D0C3;--gray:#66665F;--ink:#101010;
+--hd:"Chakra Petch",sans-serif;--bd:"Nunito Sans",system-ui,sans-serif;--mono:"Space Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--bd)}
+header{background:var(--deep);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;justify-content:center}
+.brand{display:grid;gap:5px;justify-items:center}
+.duo{display:flex;align-items:center;gap:10px}.duo i{width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.logo{height:22px}.logo2{height:12px}
+.brand span{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.18em}
+main{max-width:460px;margin:0 auto;padding:28px 20px 60px}
+.kick{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--gray)}
+h1{font:700 34px/1.05 var(--hd);text-transform:uppercase;margin:14px 0 6px}
+.lead{color:var(--gray);margin:0 0 22px}
+form{display:grid;gap:14px}
+label{display:grid;gap:6px;font:12px var(--mono);color:var(--gray);text-transform:uppercase;letter-spacing:.06em}
+input,select{font:18px var(--bd);color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:12px;min-height:50px;width:100%;border-radius:0}
+input:focus,select:focus{outline:2px solid var(--ink);outline-offset:-2px}
+button{font:700 14px var(--mono);text-transform:uppercase;letter-spacing:.08em;min-height:52px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:0}
+button.g{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.5}
+.msg{min-height:1.5em;font-size:14px;color:#B3261E;margin:0}
+.card{background:var(--panel);border:1px solid var(--line);padding:16px;margin-bottom:18px}
+.card dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0}
+.card dt{color:var(--gray)}.card dd{margin:0;font-weight:700;text-align:right}
+.tot{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.ver{padding:12px 14px;border:1.5px solid var(--ink);font-weight:600}
+.ver.ok{background:#E3EED8;border-color:#2E7D32}.ver.no{background:#F6E0DD;border-color:#B3261E}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pill{display:inline-block;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;padding:4px 8px;border:1px solid var(--ink)}
+[hidden]{display:none!important}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<header><div class="brand"><div class="duo"><img class="logo" src="marca/flashz-escuro.png" alt="FlashZ"><i></i><img class="logo2" src="marca/ej-online.png" alt="EJ Online"></div><span>Venda de copos</span></div></header>
+<main>
+  <section id="s-login">
+    <div class="kick">Acerto do vendedor</div>
+    <h1>Entrar</h1>
+    <p class="lead">Use o número do seu colete e o código de 6 dígitos que o supervisor te passou na chegada.</p>
+    <form id="f-login">
+      <label id="l-op" hidden>Show<select id="op"></select></label>
+      <label>Número do colete<input id="col" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required></label>
+      <label>Código de acesso<input id="cod" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" required></label>
+      <button type="submit" id="b-login">Entrar</button>
+      <p class="msg" id="m-login" role="status"></p>
+    </form>
+  </section>
+
+  <section id="s-acerto" hidden>
+    <div class="kick" id="k-op">Acerto do vendedor</div>
+    <h1 id="h-nome">Olá</h1>
+    <p class="lead" id="l-st"></p>
+    <div class="card"><dl id="resumo"></dl></div>
+    <form id="f-decl">
+      <label>Copos que vou devolver<input id="dev" type="number" min="0" step="1" inputmode="numeric" required></label>
+      <div class="two">
+        <label>Dinheiro (R$)<input id="din" inputmode="decimal" placeholder="0,00"></label>
+        <label>Cartão (R$)<input id="car" inputmode="decimal" placeholder="0,00"></label>
+      </div>
+      <label>Pix (R$)<input id="pix" inputmode="decimal" placeholder="0,00"></label>
+      <div class="ver" id="ver">Preencha os copos que vai devolver e quanto tem em dinheiro, cartão e Pix.</div>
+      <button type="submit" id="b-decl">Enviar para conferência</button>
+      <p class="msg" id="m-decl" role="status"></p>
+    </form>
+    <div class="card" id="fim" hidden></div>
+    <button type="button" class="g" id="sair" style="width:100%;margin-top:14px">Sair</button>
+  </section>
+</main>
+<script>
+(() => {
+const $ = i => document.getElementById(i);
+const brl = n => (+n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const int = n => Math.round(+n || 0).toLocaleString('pt-BR');
+const money = v => { v = String(v || '').trim().replace(/[R$\s]/g, ''); if (!v) return 0; if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.'); const n = parseFloat(v); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN; };
+const dataF = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${m[3]}/${m[2]}` : ''; };
+const C = window.COPOS_CFG || {};
+if (!C.url || /COLE_AQUI/.test(C.url + C.anonKey)) { $('m-login').textContent = 'Sistema ainda não configurado.'; $('b-login').disabled = true; return; }
+const sb = window.supabase.createClient(C.url, C.anonKey, { auth: { persistSession: false } });
+let S = null, D = null, ops = [];
+const K = 'copos.vendedor';
+
+async function call(decl) {
+  const r = await sb.rpc('vendedor_acesso', { p_op: S.op, p_colete: S.col, p_codigo: S.cod, p_decl: decl || null });
+  if (r.error) throw r.error;
+  return r.data;
+}
+function erroTxt(e) {
+  return { invalido: 'Colete ou código não conferem. Confira com o supervisor.', bloqueado: 'Muitas tentativas. Aguarde 15 minutos ou fale com o supervisor.', fechado: 'Seu acerto já foi fechado pelo supervisor.' }[e] || 'Não foi possível entrar.';
+}
+
+async function carregaOps() {
+  const r = await sb.rpc('vendedor_operacoes');
+  ops = r.data || [];
+  $('op').innerHTML = ops.map(o => `<option value="${o.id.replace(/"/g, '')}"></option>`).join('');
+  [...$('op').options].forEach((op, i) => op.textContent = [ops[i].nome, ops[i].local, dataF(ops[i].data)].filter(Boolean).join(' · '));
+  $('l-op').hidden = ops.length < 2;
+  if (!ops.length) { $('m-login').textContent = 'Nenhum show aberto para acerto agora.'; $('b-login').disabled = true; }
+}
+
+function mostra() {
+  const o = ops.find(x => x.id === S.op);
+  $('k-op').textContent = o ? [o.nome, o.local, dataF(o.data)].filter(Boolean).join(' · ') : 'Acerto do vendedor';
+  $('h-nome').textContent = 'Olá, ' + (D.nome || 'vendedor');
+  const fech = D.status !== 'campo';
+  const linhas = [['Colete', D.colete], ['Copos retirados', int(D.retirado)]];
+  if (+D.troco) linhas.push(['Troco levado', brl(D.troco)]);
+  linhas.push(['Preço do copo', brl(D.preco)]);
+  $('resumo').innerHTML = '';
+  for (const [a, b] of linhas) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; $('resumo').append(dt, dd); }
+  $('f-decl').hidden = fech; $('fim').hidden = !fech;
+  if (fech) {
+    const vend = D.retirado - (+D.devolvidos || 0), com = vend * (+D.comissao || 0);
+    $('l-st').textContent = 'Seu acerto foi conferido e liberado.';
+    $('fim').innerHTML = '';
+    const p = document.createElement('p'); p.innerHTML = '<span class="pill">Liberado</span>';
+    const q = document.createElement('p'); q.textContent = `${int(vend)} copos vendidos. Sua comissão: ${brl(com)}.`;
+    const z = document.createElement('p'); z.textContent = D.status === 'pago' ? (D.pgForma === 'dinheiro' ? 'Paga em dinheiro.' : 'Paga via Pix.') : 'Pagamento via Pix pendente.';
+    $('fim').append(p, q, z);
+  } else {
+    $('l-st').textContent = D.declaracao ? 'Declaração enviada. Vá até o supervisor para a contagem. Se precisar corrigir, altere e envie de novo.' : 'Informe o que você vai entregar. O supervisor confere com você antes de liberar.';
+    const d = D.declaracao;
+    if (d && !$('f-decl').dataset.init) { $('dev').value = d.dev; for (const k of ['din', 'car', 'pix']) $(k).value = d[k] ? String(d[k]).replace('.', ',') : ''; }
+    $('f-decl').dataset.init = '1';
+    $('dev').max = D.retirado;
+    upd();
+  }
+}
+function upd() {
+  const raw = $('dev').value.trim(), dv = raw === '' ? null : Math.floor(+raw);
+  const m = ['din', 'car', 'pix'].map(k => money($(k).value)), v = $('ver');
+  if (dv === null || dv < 0 || dv > D.retirado) { v.className = 'ver'; v.textContent = dv > D.retirado ? `Você retirou ${int(D.retirado)} copos. Não dá para devolver mais que isso.` : 'Preencha os copos que vai devolver e quanto tem em dinheiro, cartão e Pix.'; return false; }
+  if (m.some(isNaN)) { v.className = 'ver no'; v.textContent = 'Valor inválido. Use só números, ex.: 150 ou 150,50.'; return false; }
+  const vend = D.retirado - dv, esp = Math.round((vend * D.preco + (+D.troco || 0)) * 100) / 100, ent = Math.round(m.reduce((a, b) => a + b, 0) * 100) / 100, df = Math.round((ent - esp) * 100) / 100;
+  if (Math.abs(df) < 0.005) { v.className = 'ver ok'; v.textContent = `Bate: ${int(vend)} copos vendidos, ${brl(esp)} a entregar${+D.troco ? ' (com o troco)' : ''}.`; }
+  else { v.className = 'ver no'; v.textContent = `${df < 0 ? 'Falta' : 'Sobra'} ${brl(Math.abs(df))}. Pelos ${int(vend)} copos vendidos${+D.troco ? ' mais o troco' : ''}, o total é ${brl(esp)} e você informou ${brl(ent)}.`; }
+  return true;
+}
+['dev', 'din', 'car', 'pix'].forEach(k => $(k).addEventListener('input', upd));
+
+$('f-login').onsubmit = async e => {
+  e.preventDefault();
+  const col = parseInt($('col').value, 10), cod = $('cod').value.replace(/\D/g, '');
+  if (!col || cod.length !== 6) { $('m-login').textContent = 'Informe o colete e o código de 6 dígitos.'; return; }
+  S = { op: $('op').value || ops[0]?.id, col, cod };
+  $('b-login').disabled = true; $('m-login').textContent = '';
+  try {
+    D = await call();
+    if (D.erro) { $('m-login').textContent = erroTxt(D.erro); S = null; }
+    else { try { sessionStorage.setItem(K, JSON.stringify(S)); } catch {} $('s-login').hidden = true; $('s-acerto').hidden = false; mostra(); }
+  } catch { $('m-login').textContent = 'Sem conexão. Tente de novo.'; }
+  $('b-login').disabled = false;
+};
+$('f-decl').onsubmit = async e => {
+  e.preventDefault();
+  if (!upd()) return;
+  const decl = { dev: Math.floor(+$('dev').value), din: money($('din').value), car: money($('car').value), pix: money($('pix').value) };
+  $('b-decl').disabled = true; $('m-decl').textContent = '';
+  try {
+    const r = await call(decl);
+    if (r.erro) { $('m-decl').textContent = erroTxt(r.erro); if (r.erro === 'fechado') { D = await call(); mostra(); } }
+    else { D = r; mostra(); $('m-decl').style.color = '#2E7D32'; $('m-decl').textContent = 'Enviado. Procure o supervisor para a contagem dos copos.'; }
+  } catch { $('m-decl').textContent = 'Sem conexão. Tente de novo.'; }
+  $('b-decl').disabled = false;
+};
+$('sair').onclick = () => { try { sessionStorage.removeItem(K); } catch {} location.reload(); };
+
+(async () => {
+  try { await carregaOps(); } catch { $('m-login').textContent = 'Sem conexão. Recarregue a página.'; return; }
+  let s = null; try { s = JSON.parse(sessionStorage.getItem(K)); } catch {}
+  if (s && ops.some(o => o.id === s.op)) {
+    S = s;
+    try { D = await call(); if (!D.erro) { $('s-login').hidden = true; $('s-acerto').hidden = false; mostra(); } else S = null; } catch {}
+  }
+  setInterval(async () => { if (S && D && D.status === 'campo' && document.visibilityState === 'visible') { try { const n = await call(); if (!n.erro && n.status !== 'campo') { D = n; mostra(); } } catch {} } }, 20000);
+})();
+})();
+</script>
+</body>
+</html>
