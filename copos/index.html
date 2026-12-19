@@ -527,7 +527,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
         <label>Local<input id="p-local"></label>
         <label>Cidade<input id="p-cidade"></label>
         <label>Data<input id="p-data" type="date"></label>
-        <label>Trocar arte do show<input id="p-arte" type="file" accept="image/*"></label>
+        <label>Foto ou arte do show (aparece no cartão da operação)<input id="p-arte" type="file" accept="image/*"></label>
       </div>
       <h2>Estoque e valores por copo</h2>
       <div class="pf">
@@ -1056,11 +1056,11 @@ async function temaDaArte(file){
       neon:hsl2hex(neon.h,Math.max(.75,neon.s),.6),soft:hsl2hex(neon.h,.8,.8),acc:hsl2hex(neon.h,.85,.38),fonte:'Chakra Petch'};
   }catch{return null}
 }
-async function upArte(input){
+async function upArte(input,manterTema){
   const f=input.files&&input.files[0];if(!f)return null;
-  if(!assets)throw {msg:'Só editores do sistema podem enviar a arte.'};
+  if(!assets)throw {msg:'Só o dono pode enviar a arte.'};
   if(f.size>8*1024*1024)throw {msg:'Arte muito grande. Use uma imagem de até 8 MB.'};
-  const tema=await temaDaArte(f);
+  const tema=manterTema?null:await temaDaArte(f);
   const r=await assets.upload(f);const o={arte:r.url||('/_blob/'+r.id),arteId:r.id};if(tema)o.tema=tema;return o;
 }
 
@@ -1158,7 +1158,7 @@ $('pf').onsubmit=async e=>{e.preventDefault();if(!opId)return;
     outros:[...$('ol').children].map(d=>({nome:d.children[0].value.trim().slice(0,80),valor:num(d.children[1].value)})).filter(o=>o.nome||o.valor)};
   if(!c.nome){$('p-msg').textContent='Informe o nome do show.';return}
   $('p-save').disabled=true;
-  try{const a=await upArte($('p-arte'));if(a)Object.assign(c,a)}catch(x){$('p-msg').textContent=x.msg||'Não foi possível enviar a arte.';$('p-save').disabled=false;return}
+  try{const a=await upArte($('p-arte'),!!cfg.tema);if(a)Object.assign(c,a)}catch(x){$('p-msg').textContent=x.msg||'Não foi possível enviar a arte.';$('p-save').disabled=false;return}
   if(await w(()=>db.doc(P()).update(c),'Premissas salvas'))$('p-arte').value='';
   $('p-save').disabled=false};
 $('nf').onsubmit=async e=>{e.preventDefault();
