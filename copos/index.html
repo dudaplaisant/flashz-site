@@ -563,6 +563,18 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
   </section>
 </main>
 
+<dialog id="dlgE" aria-labelledby="e-title">
+  <div class="dh"><h3 id="e-title">Editar cadastro</h3><button type="button" class="g" id="e-close">Fechar</button></div>
+  <div class="db"><form id="e-f" class="in" style="grid-template-columns:1fr 1fr">
+    <label style="grid-column:1/-1">Nome completo<input id="e-nome" autocomplete="off" maxlength="80"></label>
+    <label>CPF<input id="e-cpf" inputmode="numeric" autocomplete="off"></label>
+    <label>Telefone<input id="e-tel" inputmode="tel" autocomplete="off"></label>
+    <label>Chave Pix (opcional)<input id="e-pix" autocomplete="off"></label>
+    <label>Setor (opcional)<select id="e-setor"></select></label>
+    <p class="note" id="e-msg" role="status" style="grid-column:1/-1;color:#B3261E"></p>
+    <button type="submit" id="e-save" style="grid-column:1/-1">Salvar alterações</button>
+  </form></div>
+</dialog>
 <dialog id="dlg">
   <div class="dh"><h3 id="d-title">Vendedor</h3><button type="button" class="g" id="d-close">Fechar</button></div>
   <div class="db">
@@ -777,7 +789,7 @@ function renderEsc(){const E=V.filter(v=>v.escalado),c={aguardando:0,presente:0,
   const L=E.filter(v=>(!f||PRES(v)===f)&&(!q||String(v.nome).toLowerCase().includes(q)||(qd.length>=3&&String(v.cpf||'').includes(qd)))).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
   $('escB').innerHTML=L.map(v=>{const p=PRES(v);return `<tr class="${p==='ausente'?'aus':''}"><td>${esc(v.nome)}<br><small>${v.cpf?'CPF '+esc(cpfF(v.cpf)):'sem CPF'}</small></td><td>${v.tel?esc(telF(v.tel)):'<small>sem telefone</small>'}</td>
     <td>${p==='presente'?`<span class="pill campo">Presente · colete ${esc(v.num)}</span><br><small>${esc(v.setor||'')}</small>`:p==='ausente'?'<span class="pill">Ausente</span>':'<span class="pill acertado">Aguardando</span>'}</td>
-    <td><div class="acoes">${p==='presente'?'':p==='ausente'?`<button type="button" class="g" data-pres="${esc(v.id)}">Desfazer ausência</button>`:`<button type="button" data-chegou="${esc(v.id)}">Chegou</button><button type="button" class="g" data-aus="${esc(v.id)}">Ausente</button><button type="button" class="g" data-rm="${esc(v.id)}">${escArm===v.id?'Confirmar':'Remover'}</button>`}</div></td></tr>`}).join('');
+    <td><div class="acoes">${p==='presente'?'':p==='ausente'?`<button type="button" class="g" data-pres="${esc(v.id)}">Desfazer ausência</button><button type="button" class="g" data-edit="${esc(v.id)}">Editar</button>`:`<button type="button" data-chegou="${esc(v.id)}">Chegou</button><button type="button" class="g" data-edit="${esc(v.id)}">Editar</button><button type="button" class="g" data-aus="${esc(v.id)}">Ausente</button><button type="button" class="g" data-rm="${esc(v.id)}">${escArm===v.id?'Confirmar':'Remover'}</button>`}</div></td></tr>`}).join('');
   $('escT').hidden=!E.length;$('escEmpty').hidden=E.length>0||!got.v;
   if(ciEsc&&!V.some(v=>v.id===ciEsc&&!v.num))limpaEsc();
 }
@@ -1019,6 +1031,23 @@ function checkV(col,nome,cpf,tel,setor,pix,selfId){
   return '';
 }
 let ciBusy=false;
+let editId=null;
+function abrirEdit(id){const v=V.find(x=>x.id===id);if(!v)return;editId=id;
+  $('e-title').textContent='Editar cadastro · '+(v.nome||'');$('e-nome').value=v.nome||'';$('e-cpf').value=cpfF(v.cpf);$('e-tel').value=telF(v.tel);$('e-pix').value=v.pix||'';
+  fillSetor($('e-setor'),v.setor||'');$('e-setor').options[0].textContent='Sem setor por enquanto';$('e-msg').textContent='';$('dlgE').showModal();setTimeout(()=>$('e-nome').focus(),30)}
+$('e-close').onclick=()=>$('dlgE').close();
+$('e-cpf').addEventListener('input',e=>{const t=e.target;t.value=cpfF(t.value)});
+$('e-tel').addEventListener('input',e=>{const t=e.target;t.value=telF(t.value)});
+$('e-f').onsubmit=async e=>{e.preventDefault();const m=$('e-msg');m.textContent='';
+  const nome=$('e-nome').value.trim().replace(/\s+/g,' '),cpf=$('e-cpf').value,tel=$('e-tel').value,pix=$('e-pix').value.trim(),setor=$('e-setor').value;
+  if(!nome){m.textContent='Informe o nome.';return}
+  if(cpfD(cpf)&&!cpfOk(cpf)){m.textContent='CPF inválido. Confira os 11 números.';return}
+  const dup=cpfD(cpf)&&V.find(x=>x.cpf===cpfD(cpf)&&x.id!==editId);if(dup){m.textContent=`Este CPF já está cadastrado para ${dup.nome}.`;return}
+  if(telD(tel)&&!telOk(tel)){m.textContent='Telefone inválido. Use DDD + número, ex.: (21) 99999-0000.';return}
+  if(pix&&!pixOk(pix)){m.textContent='Chave Pix inválida. Use CPF, CNPJ, celular, e-mail ou chave aleatória.';return}
+  $('e-save').disabled=true;
+  if(await w(()=>db.doc(P()+'/vendedores/'+editId).update({nome:nome.slice(0,80),cpf:cpfD(cpf),tel:telD(tel),pix:pix.slice(0,80),setor:setor.slice(0,60)}),'Cadastro atualizado'))$('dlgE').close();
+  $('e-save').disabled=false};
 async function checkin(){
   if(ciBusy||!opId)return;
   const col=parseInt($('c-col').value,10),nome=$('c-nome').value.trim().replace(/\s+/g,' '),cpf=$('c-cpf').value,ret=Math.floor(num($('c-ret').value));
@@ -1094,6 +1123,7 @@ $('c-busca').addEventListener('blur',()=>setTimeout(()=>$('c-res').hidden=true,1
 $('c-esc').onclick=e=>{if(e.target.id==='c-escX'){limpaEsc();for(const i of['c-nome','c-cpf','c-tel','c-pix','c-setor'])$(i).value=''}};
 $('esc-q').oninput=renderEsc;$('esc-f').onchange=renderEsc;
 $('escB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+  if(D.edit){abrirEdit(D.edit);return}
   if(D.chegou)escolheEsc(D.chegou);
   else if(D.aus)w(()=>db.doc(P()+'/vendedores/'+D.aus).update({presenca:'ausente'}),'Marcado como ausente');
   else if(D.pres)w(()=>db.doc(P()+'/vendedores/'+D.pres).update({presenca:'aguardando'}),'Ausência desfeita');
