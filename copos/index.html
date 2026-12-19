@@ -301,7 +301,9 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
 .be span{color:var(--gray);font:12px var(--mono);text-transform:uppercase}
 .ol{display:grid;gap:8px;max-width:640px;margin-top:8px}
 .sl{display:grid;gap:8px;max-width:640px;margin-top:8px}
-.sl div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) auto;gap:8px}
+.sl div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px}
+.sl-h{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;max-width:640px;margin-top:8px;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--gray)}
+@media(max-width:560px){.sl-h{display:none}.sl div{grid-template-columns:64px minmax(0,1fr) auto;padding-bottom:8px;border-bottom:1px solid var(--line)}.sl div input:first-child{grid-column:1/-1}}
 .cob{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .cob div{background:var(--panel);border:1px solid var(--line);padding:10px 12px;cursor:pointer}
 .cob div:hover{border-color:var(--cream)}
@@ -406,7 +408,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
       <label>CPF<input id="c-cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14" autocomplete="off" required data-keep></label>
       <label>Telefone<input id="c-tel" inputmode="tel" autocomplete="off" placeholder="(21) 99999-0000" maxlength="15" required data-keep></label>
       <label class="w2">Chave Pix<input id="c-pix" autocomplete="off" required placeholder="CPF, celular, e-mail ou chave aleatória" data-keep></label>
-      <label class="w2">Setor designado<select id="c-setor" required data-keep></select><a class="mapa-l" id="c-mapa" href="marca/mapa-maracana.jpg" target="_blank" rel="noopener" hidden>Ver mapa de setores e portões</a></label>
+      <label class="w2">Posto designado (acesso ou setor)<select id="c-setor" required data-keep></select><a class="mapa-l" id="c-mapa" href="marca/mapa-maracana.jpg" target="_blank" rel="noopener" hidden>Ver mapa de setores e portões</a></label>
       <label>Retirada inicial<input id="c-ret" type="number" min="0" step="1" inputmode="numeric" placeholder="Copos" data-keep></label>
       <label>Troco levado (R$)<input id="c-troco" inputmode="decimal" placeholder="0,00" data-keep></label>
       <button type="submit" id="c-add" style="grid-column:1/-1">Cadastrar</button>
@@ -572,11 +574,12 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
         <label>Taxa de cartão (%)<input id="p-taxa" type="number" min="0" max="100" step="0.01" inputmode="decimal"></label>
         <label>Vendas no cartão, para a projeção (%)<input id="p-cpct" type="number" min="0" max="100" step="1" inputmode="decimal"></label>
       </div>
-      <h2>Setores e equipe</h2>
-      <p class="note">Setores onde os vendedores ficam e o mínimo de vendedores em cada um. No cadastro de chegada, o setor é escolhido desta lista.</p>
+      <h2>Acessos, setores e equipe</h2>
+      <p class="note">Postos onde os vendedores ficam e o mínimo de vendedores em cada um. Acesso é quem fica nos portões; Setor é quem circula dentro do setor. No cadastro de chegada, o posto é escolhido desta lista.</p>
       <div class="pf" style="margin-bottom:12px"><label>Vendedores confirmados<input id="p-conf" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 50"></label></div>
+      <div class="sl-h" aria-hidden="true"><span>Posto</span><span>Mínimo</span><span>Tipo</span><span></span></div>
       <div class="sl" id="sl"></div>
-      <div class="row"><button type="button" class="g" id="sl-add">Adicionar setor</button><button type="button" class="g" id="sl-mapa">Usar setores do mapa do Maracanã</button><a class="mapa-l" href="marca/mapa-maracana.jpg" target="_blank" rel="noopener">Ver mapa</a></div>
+      <div class="row"><button type="button" class="g" id="sl-add">Adicionar posto</button><button type="button" class="g" id="sl-mapa">Usar acessos e setores do Maracanã</button><a class="mapa-l" href="marca/mapa-maracana.jpg" target="_blank" rel="noopener">Ver mapa</a></div>
       <h2>Outros custos da operação</h2>
       <p class="note">Valores totais, como frete, uniformes, credenciais ou equipe.</p>
       <div class="ol" id="ol"></div>
@@ -668,12 +671,14 @@ const pixOk=s=>{s=String(s||'').trim();if(!s)return false;const d=s.replace(/\D/
   if(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s))return true;
   if(/^\+?[\d()\s-]+$/.test(s)&&telOk(d.replace(/^55(?=\d{10,11}$)/,'')))return true;
   return /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(s)};
-const SET=()=>(Array.isArray(cfg.setores)?cfg.setores:[]).map(x=>typeof x==='string'?{nome:x,min:0}:{nome:String(x.nome||''),min:Math.max(0,Math.floor(+x.min||0))}).filter(x=>x.nome);
+const SET=()=>(Array.isArray(cfg.setores)?cfg.setores:[]).map(x=>typeof x==='string'?{nome:x,min:0,tipo:'setor'}:{nome:String(x.nome||''),min:Math.max(0,Math.floor(+x.min||0)),tipo:x.tipo==='acesso'?'acesso':'setor'}).filter(x=>x.nome);
 const porSetor=()=>{const c={};for(const v of V)if(v.setor&&v.num)c[v.setor]=(c[v.setor]||0)+1;return c};
 const PRES=v=>v.num?'presente':(v.presenca==='ausente'?'ausente':'aguardando');
 function fillSetor(sel,cur){const L=SET(),c=porSetor();
-  let h=L.length?'<option value="">Escolha o setor</option>':'<option value="">Cadastre os setores em Premissas</option>';
-  h+=L.map(x=>{const n=c[x.nome]||0,f=x.min-n;return `<option value="${esc(x.nome)}">${esc(x.nome)}${x.min?` · ${n}/${x.min}${f>0?` · faltam ${f}`:''}`:` · ${n}`}</option>`}).join('');
+  let h=L.length?'<option value="">Escolha o posto</option>':'<option value="">Cadastre os postos em Premissas</option>';
+  const op=x=>{const n=c[x.nome]||0,f=x.min-n;return `<option value="${esc(x.nome)}">${esc(x.nome)}${x.min?` · ${n}/${x.min}${f>0?` · faltam ${f}`:''}`:` · ${n}`}</option>`};
+  const A=L.filter(x=>x.tipo==='acesso'),S=L.filter(x=>x.tipo!=='acesso');
+  h+=A.length?`<optgroup label="Acessos (portões)">${A.map(op).join('')}</optgroup>`+(S.length?`<optgroup label="Setores">${S.map(op).join('')}</optgroup>`:''):S.map(op).join('');
   if(cur&&!L.some(x=>x.nome===cur))h+=`<option value="${esc(cur)}">${esc(cur)} · fora da lista</option>`;
   if(sel.dataset.h!==h){sel.dataset.h=h;sel.innerHTML=h}sel.value=cur||''}
 function renderCob(){const L=SET(),c=porSetor(),tot=V.length,min=L.reduce((a,x)=>a+x.min,0),conf=+cfg.confirmados||0;
@@ -1156,8 +1161,8 @@ function fillCfg(force){
   $('p-contr').value=cfg.contratante||'';$('p-roy').value=+(cfg.royalties*100).toFixed(2);$('p-imp').value=+(cfg.impostos*100).toFixed(2);$('p-taxa').value=+((cfg.taxaCartao||0)*100).toFixed(2);$('p-cpct').value=+((cfg.cartaoPct??1)*100).toFixed(1);$('p-conf').value=cfg.confirmados||'';$('sl').innerHTML='';SET().forEach(x=>addSl(x));$('p-base').value=cfg.custoBase||'comprados';
   $('ol').innerHTML='';(cfg.outros||[]).forEach(o=>addOl(o));$('p-msg').textContent='';
 }
-function addSl(o={nome:'',min:''}){const d=document.createElement('div');d.innerHTML='<input placeholder="Setor" aria-label="Nome do setor" maxlength="60"><input type="number" min="0" step="1" inputmode="numeric" placeholder="Mínimo" aria-label="Mínimo de vendedores"><button type="button" class="g">Remover</button>';
-  d.children[0].value=o.nome||'';d.children[1].value=o.min||'';d.children[2].onclick=()=>d.remove();$('sl').append(d)}
+function addSl(o={nome:'',min:'',tipo:'setor'}){const d=document.createElement('div');d.innerHTML='<input placeholder="Nome do posto" aria-label="Nome do posto" maxlength="60"><input type="number" min="0" step="1" inputmode="numeric" placeholder="Mínimo" aria-label="Mínimo de vendedores"><select aria-label="Tipo de posto"><option value="acesso">Acesso</option><option value="setor">Setor</option></select><button type="button" class="g">Remover</button>';
+  d.children[0].value=o.nome||'';d.children[1].value=o.min||'';d.children[2].value=o.tipo==='acesso'?'acesso':'setor';d.children[3].onclick=()=>d.remove();$('sl').append(d)}
 function addOl(o={nome:'',valor:''}){const d=document.createElement('div');d.innerHTML='<input placeholder="Descrição" aria-label="Descrição do custo"><input type="number" min="0" step="0.01" placeholder="R$" aria-label="Valor"><button type="button" class="g">Remover</button>';
   d.children[0].value=o.nome||'';d.children[1].value=o.valor??'';d.children[2].onclick=()=>d.remove();$('ol').append(d)}
 
@@ -1219,10 +1224,10 @@ $('copy').onclick=async()=>{
   const t=[opLabel(cfg),h.join('\t'),...rows.map(r=>[r.num,r.nome,cpfF(r.cpf),telF(r.tel),r.setor||'',r.s,r.d,r.maos,r.vend,(r.vend*cfg.preco).toFixed(2).replace('.',','),r.rec.toFixed(2).replace('.',','),STL[r.st]].join('\t'))].join('\n');
   try{await navigator.clipboard.writeText(t);toast('Relatório copiado. Cole no Excel ou no WhatsApp.')}catch{toast('Não foi possível copiar neste navegador.')}};
 $('ol-add').onclick=()=>addOl();
-const SET_MARACANA=[['Pista · Portões 10 e 12',3],['Pista Premium Itaú Personnalité · Portões E e F',3],['Pacote VIP Super Fã Itaú A · Portão F',1],['Pacote VIP Super Fã Itaú B · Portão E',1],['Inferior Oeste · Portão A',3],['Superior Oeste',3],['Maracanã Mais Oeste · Portão A',3],['Cativas, Camarotes Oeste e Tribuna · Portão A',3],['Inferior Sul · Portão B',3],['Superior Sul · Portão C',3],['Superior Nível 5 · Portão C',3],['Inferior Leste · Portão D',3],['Superior Leste · Portão D',3],['Maracanã Mais Leste · Portão D',3]];
+const SET_MARACANA=[['Portão A',2,'acesso'],['Portão B',2,'acesso'],['Portão C',2,'acesso'],['Portão D',2,'acesso'],['Portão E',2,'acesso'],['Portão F',2,'acesso'],['Portão 10',2,'acesso'],['Portão 12',2,'acesso'],['Pista · Portões 10 e 12',3],['Pista Premium Itaú Personnalité · Portões E e F',3],['Pacote VIP Super Fã Itaú A · Portão F',1],['Pacote VIP Super Fã Itaú B · Portão E',1],['Inferior Oeste · Portão A',3],['Superior Oeste',3],['Maracanã Mais Oeste · Portão A',3],['Cativas, Camarotes Oeste e Tribuna · Portão A',3],['Inferior Sul · Portão B',3],['Superior Sul · Portão C',3],['Superior Nível 5 · Portão C',3],['Inferior Leste · Portão D',3],['Superior Leste · Portão D',3],['Maracanã Mais Leste · Portão D',3]];
 $('sl-mapa').onclick=()=>{const base=n=>n.split(' · ')[0].toLowerCase(),old={};for(const d of $('sl').children){const n=d.children[0].value.trim();if(n&&d.children[1].value!=='')old[base(n)]=d.children[1].value}
-  $('sl').innerHTML='';for(const [n,m] of SET_MARACANA)addSl({nome:n,min:old[base(n)]??m});
-  toast('Setores do mapa carregados. Clique em Salvar premissas para gravar.')};
+  $('sl').innerHTML='';for(const [n,m,t] of SET_MARACANA)addSl({nome:n,min:old[base(n)]??m,tipo:t||'setor'});
+  toast('Acessos e setores do mapa carregados. Clique em Salvar premissas para gravar.')};
 $('sl-add').onclick=()=>{addSl();$('sl').lastChild.children[0].focus()};
 $('cob').onclick=e=>{const d=e.target.closest('[data-setor]');if(!d)return;$('f-q').value=d.dataset.setor;$('f-q').dispatchEvent(new Event('input',{bubbles:true}));$('tbl').scrollIntoView({behavior:'smooth',block:'start'})};
 const accId=e=>{const c=e.target.closest&&e.target.closest('.acc');return c&&e.target.dataset.k?c.dataset.id:null};
@@ -1252,7 +1257,7 @@ $('pf').onsubmit=async e=>{e.preventDefault();if(!opId)return;
     copos:Math.max(0,Math.floor(num($('p-copos').value))),preco:num($('p-preco').value),custo:num($('p-custo').value),comissao:num($('p-com').value),
     contratante:$('p-contr').value.trim().slice(0,40),royalties:num($('p-roy').value)/100,impostos:num($('p-imp').value)/100,taxaCartao:num($('p-taxa').value)/100,cartaoPct:Math.min(1,num($('p-cpct').value)/100),custoBase:$('p-base').value,
     confirmados:Math.max(0,Math.floor(num($('p-conf').value))),
-    setores:(()=>{const seen=new Set();return [...$('sl').children].map(d=>({nome:d.children[0].value.trim().replace(/\s+/g,' ').slice(0,60),min:Math.max(0,Math.floor(num(d.children[1].value)))})).filter(x=>x.nome&&!seen.has(x.nome)&&seen.add(x.nome)).slice(0,60)})(),
+    setores:(()=>{const seen=new Set();return [...$('sl').children].map(d=>({nome:d.children[0].value.trim().replace(/\s+/g,' ').slice(0,60),min:Math.max(0,Math.floor(num(d.children[1].value))),tipo:d.children[2].value==='acesso'?'acesso':'setor'})).filter(x=>x.nome&&!seen.has(x.nome)&&seen.add(x.nome)).slice(0,60)})(),
     outros:[...$('ol').children].map(d=>({nome:d.children[0].value.trim().slice(0,80),valor:num(d.children[1].value)})).filter(o=>o.nome||o.valor)};
   if(!c.nome){$('p-msg').textContent='Informe o nome do show.';return}
   $('p-save').disabled=true;
