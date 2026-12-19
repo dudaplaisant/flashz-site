@@ -276,9 +276,15 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
 .conf b{color:var(--cream)}.conf .d-no b{color:#B3261E}.conf .d-ok b{color:#2E7D32}
 .ac td.d-no{color:#B3261E;font-weight:700}.ac td.d-ok{color:#2E7D32}
 /* DRE */
-.cup{display:flex;height:72px;margin:8px 0 10px}
-.cup div{display:flex;flex-direction:column;justify-content:center;padding:0 8px;font:11px var(--mono);text-transform:uppercase;line-height:1.3;overflow:hidden;white-space:nowrap}
-.cup b{font:700 20px/1 var(--hd)}
+.cup{display:flex;gap:2px;height:30px;margin:10px 0 18px}
+.cup i{display:block;min-width:3px}
+.cupl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 18px;margin:0 0 14px}
+.cupl div{display:grid;grid-template-columns:12px 1fr;column-gap:8px;align-items:start}
+.cupl s{width:12px;height:12px;margin-top:3px;text-decoration:none}
+.cupl span{font:11px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--gray)}
+.cupl b{grid-column:2;font:700 22px/1.15 var(--hd);color:var(--cream)}
+.cupl em{grid-column:2;font:normal 12px var(--mono);color:var(--gray)}
+.cupl .lu b{color:var(--s-acc)}
 .dre td:first-child{font-weight:500}
 .dre tr.t td{font-weight:700;border-top:1px solid var(--cream)}
 .dre tr.r td{font:700 26px/1.2 var(--hd);border-bottom:0}
@@ -503,7 +509,8 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
     <h1 id="dreTitle">DRE</h1>
     <p class="lead" id="dreLead"></p>
     <h2>Para onde vai cada copo vendido</h2>
-    <div class="cup" id="cup"></div>
+    <div class="cup" id="cup" role="img" aria-label="Divisão do preço do copo"></div>
+    <div class="cupl" id="cupL"></div>
     <p class="note" id="cupNote"></p>
     <h2>Demonstrativo</h2>
     <div class="scroll">
@@ -851,11 +858,12 @@ function renderDre(){
   $('dreTitle').textContent=`Resultado projetado de ${brl0(Pj.res)}`;
   $('dreLead').textContent=Pj.rec?`Margem de ${pct(Pj.res/Pj.rec)} sobre a receita bruta de ${brl0(Pj.rec)}, vendendo os ${int(cfg.copos)} copos a ${brl(cfg.preco)}.`:'Preencha o preço de venda e os copos em Premissas.';
   const p=cfg.preco,outC=Pj.out/Math.max(cfg.copos,1);
-  const parts=[['Impostos',p*cfg.impostos,'#C9C7BA'],['Royalties'+(cfg.contratante?' '+cfg.contratante:''),p*cfg.royalties,'#B9B7A9'],['Custo do copo',cfg.custo,'#D6D4C7'],['Comissão',cfg.comissao,'#ADAB9E'],['Taxa cartão',p*TX()*CP(),'#C2C0B3'],['Outros',outC,'#E0DED2']].filter(x=>x[1]>0);
+  const parts=[['Impostos',p*cfg.impostos,'#6E6C62'],['Royalties'+(cfg.contratante?' '+cfg.contratante:''),p*cfg.royalties,'#8C8A7F'],['Custo do copo',cfg.custo,'#A8A69B'],['Comissão',cfg.comissao,'#BEBCB1'],['Taxa de cartão',p*TX()*CP(),'#D0CEC3'],['Outros custos',outC,'#DDDBD0']].filter(x=>x[1]>0);
   const lucro=p-parts.reduce((a,x)=>a+x[1],0);
   const pc=parts.map(x=>[...x,'#101010']);if(lucro>0)pc.push(['Lucro',lucro,'var(--s-acc)','#ECEBDF']);
   const base=Math.max(p,parts.reduce((a,x)=>a+x[1],0),0.01);
-  $('cup').innerHTML=pc.map(([n,v,c,f])=>`<div style="width:${v/base*100}%;background:${c};color:${f}" title="${n}: ${brl(v)}"><b>${brl(v)}</b>${n}</div>`).join('');
+  $('cup').innerHTML=pc.map(([n,v,c])=>`<i style="flex:${v/base} 1 0;background:${c}" title="${esc(n)}: ${brl(v)}"></i>`).join('');
+  $('cupL').innerHTML=pc.map(([n,v,c])=>`<div${n==='Lucro'?' class="lu"':''}><s style="background:${c}"></s><span>${esc(n)}</span><b>${brl(v)}</b><em>${p?pct(v/p):''} do preço</em></div>`).join('');
   $('cupNote').textContent=`Copo a ${brl(p)}, considerando os ${int(cfg.copos)} copos vendidos.${lucro<=0?' O preço não cobre os custos.':''}`;
   const L=[['Copos vendidos','q','n'],['Receita bruta','rec'],['(-) Impostos '+pct(cfg.impostos),'imp','-'],['(-) Royalties'+(cfg.contratante?' '+cfg.contratante:'')+' '+pct(cfg.royalties),'roy','-'],['Receita líquida','liq','t'],['(-) Custo dos copos','custo','-'],['(-) Comissão dos vendedores','com','-'],['(-) Taxa de cartão '+pct(TX()),'tax','-'],['(-) Outros custos','out','-'],['Resultado','res','r']];
   const cell=(o,k,f)=>f==='n'?`<td>${int(o[k])}</td><td></td>`:`<td class="${f==='-'?'neg':''}">${f==='-'&&o[k]?'-':''}${brl(o[k])}</td><td class="neg">${o.rec?pct((f==='-'?-o[k]:o[k])/o.rec):''}</td>`;
