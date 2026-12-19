@@ -114,6 +114,8 @@ h2{font-size:clamp(24px,3vw,32px);margin:44px 0 14px}
 .op-on .checkin{border-top-color:var(--s-acc)}
 .checkin .w2{grid-column:span 2}
 .checkin .busca{grid-column:1/-1;position:relative}
+.mapa-l{display:inline-block;margin-top:6px;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--cream)}
+.row .mapa-l{margin:0;align-self:center}
 .checkin .busca input{min-height:48px;font-size:17px}
 .cesc{grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--cream);color:var(--bg);padding:10px 14px;font:14px var(--body)}
 .cesc b{font-weight:700}.cesc button{margin-left:auto;background:transparent;color:var(--bg);border:1px solid var(--bg);min-height:34px;padding:0 12px}
@@ -404,7 +406,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
       <label>CPF<input id="c-cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14" autocomplete="off" required data-keep></label>
       <label>Telefone<input id="c-tel" inputmode="tel" autocomplete="off" placeholder="(21) 99999-0000" maxlength="15" required data-keep></label>
       <label class="w2">Chave Pix<input id="c-pix" autocomplete="off" required placeholder="CPF, celular, e-mail ou chave aleatória" data-keep></label>
-      <label class="w2">Setor designado<select id="c-setor" required data-keep></select></label>
+      <label class="w2">Setor designado<select id="c-setor" required data-keep></select><a class="mapa-l" id="c-mapa" href="marca/mapa-maracana.jpg" target="_blank" rel="noopener" hidden>Ver mapa de setores e portões</a></label>
       <label>Retirada inicial<input id="c-ret" type="number" min="0" step="1" inputmode="numeric" placeholder="Copos" data-keep></label>
       <label>Troco levado (R$)<input id="c-troco" inputmode="decimal" placeholder="0,00" data-keep></label>
       <button type="submit" id="c-add" style="grid-column:1/-1">Cadastrar</button>
@@ -574,7 +576,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
       <p class="note">Setores onde os vendedores ficam e o mínimo de vendedores em cada um. No cadastro de chegada, o setor é escolhido desta lista.</p>
       <div class="pf" style="margin-bottom:12px"><label>Vendedores confirmados<input id="p-conf" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 50"></label></div>
       <div class="sl" id="sl"></div>
-      <div class="row"><button type="button" class="g" id="sl-add">Adicionar setor</button></div>
+      <div class="row"><button type="button" class="g" id="sl-add">Adicionar setor</button><button type="button" class="g" id="sl-mapa">Usar setores do mapa do Maracanã</button><a class="mapa-l" href="marca/mapa-maracana.jpg" target="_blank" rel="noopener">Ver mapa</a></div>
       <h2>Outros custos da operação</h2>
       <p class="note">Valores totais, como frete, uniformes, credenciais ou equipe.</p>
       <div class="ol" id="ol"></div>
@@ -679,7 +681,7 @@ function renderCob(){const L=SET(),c=porSetor(),tot=V.length,min=L.reduce((a,x)=
   $('cobRes').innerHTML=L.length?[`<span><b>${int(tot)}</b> cadastrados</span>`,conf?`<span><b>${int(conf)}</b> confirmados</span>`:'',`<span><b>${int(min)}</b> mínimo (${L.length} setores)</span>`,
     falt?`<span><b>${int(falt)}</b> vagas abertas em ${semS} ${semS===1?'setor':'setores'}</span>`:`<span><b>Mínimo coberto</b></span>`,conf&&conf<min?`<span><b>Atenção:</b> confirmados abaixo do mínimo</span>`:''].join(''):'<span>Cadastre os setores e o mínimo por setor em Premissas.</span>';
   $('cob').innerHTML=L.map(x=>{const n=c[x.nome]||0,f=x.min&&n<x.min;return `<div class="${f?'falta':x.min?'ok':''}" data-setor="${esc(x.nome)}" title="Ver vendedores deste setor"><b>${esc(x.nome)}</b><span><em>${int(n)}</em>${x.min?(f?`faltam ${x.min-n} de ${x.min}`:`mínimo ${x.min} ok`):''}</span>${x.min?`<i><s style="width:${Math.min(100,n/x.min*100)}%"></s></i>`:''}</div>`}).join('');
-  fillSetor($('c-setor'),$('c-setor').value)}
+  fillSetor($('c-setor'),$('c-setor').value);$('c-mapa').hidden=!/maracan/i.test(String(cfg.local||''))}
 const byCol=c=>{c=parseInt(c,10);return rows.find(r=>+r.num===c)};
 const STL={campo:'Em campo',acertado:'Acertado',pago:'Pago'};
 const when=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
@@ -1217,6 +1219,10 @@ $('copy').onclick=async()=>{
   const t=[opLabel(cfg),h.join('\t'),...rows.map(r=>[r.num,r.nome,cpfF(r.cpf),telF(r.tel),r.setor||'',r.s,r.d,r.maos,r.vend,(r.vend*cfg.preco).toFixed(2).replace('.',','),r.rec.toFixed(2).replace('.',','),STL[r.st]].join('\t'))].join('\n');
   try{await navigator.clipboard.writeText(t);toast('Relatório copiado. Cole no Excel ou no WhatsApp.')}catch{toast('Não foi possível copiar neste navegador.')}};
 $('ol-add').onclick=()=>addOl();
+const SET_MARACANA=[['Pista · Portões 10 e 12',3],['Pista Premium Itaú Personnalité · Portões E e F',3],['Pacote VIP Super Fã Itaú A · Portão F',1],['Pacote VIP Super Fã Itaú B · Portão E',1],['Inferior Oeste · Portão A',3],['Superior Oeste',3],['Maracanã Mais Oeste · Portão A',3],['Cativas, Camarotes Oeste e Tribuna · Portão A',3],['Inferior Sul · Portão B',3],['Superior Sul · Portão C',3],['Superior Nível 5 · Portão C',3],['Inferior Leste · Portão D',3],['Superior Leste · Portão D',3],['Maracanã Mais Leste · Portão D',3]];
+$('sl-mapa').onclick=()=>{const base=n=>n.split(' · ')[0].toLowerCase(),old={};for(const d of $('sl').children){const n=d.children[0].value.trim();if(n&&d.children[1].value!=='')old[base(n)]=d.children[1].value}
+  $('sl').innerHTML='';for(const [n,m] of SET_MARACANA)addSl({nome:n,min:old[base(n)]??m});
+  toast('Setores do mapa carregados. Clique em Salvar premissas para gravar.')};
 $('sl-add').onclick=()=>{addSl();$('sl').lastChild.children[0].focus()};
 $('cob').onclick=e=>{const d=e.target.closest('[data-setor]');if(!d)return;$('f-q').value=d.dataset.setor;$('f-q').dispatchEvent(new Event('input',{bubbles:true}));$('tbl').scrollIntoView({behavior:'smooth',block:'start'})};
 const accId=e=>{const c=e.target.closest&&e.target.closest('.acc');return c&&e.target.dataset.k?c.dataset.id:null};
