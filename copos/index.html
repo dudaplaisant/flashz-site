@@ -32,6 +32,8 @@ body.locked nav,body.locked .opsel,body.locked main>section:not(#auth){display:n
 #auth{max-width:420px;margin:48px auto}#auth .lead{margin-bottom:24px}#auth a{color:var(--cream)}#auth form{display:grid;gap:12px}#auth .alt{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
 #auth .alt button{background:none;border:0;padding:0;color:var(--gray);text-decoration:underline;cursor:pointer;font:13px var(--bd)}
 .eq{width:100%;border-collapse:collapse}.eq td,.eq th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+.eq tr.pendente td{background:var(--panel)}.eqa{white-space:nowrap}.eqa button{min-height:36px;padding:0 12px;font-size:11px;margin:2px 0}.pill.pend{border:1px solid #B26A00;color:#8A5200;background:#FFF3DC}
+@media(max-width:760px){.eq thead{display:none}.eq tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.eq td{border:0;padding:4px 0}.eqa{white-space:normal}}
 .eq th{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--gray)}
 .decl{border:1.5px solid #101010;padding:12px 14px;margin:0 0 14px;background:var(--panel)}.decl b{font-family:var(--hd)}.decl p{margin:6px 0 0;font-size:14px}
 .acesso{font:13px var(--mono);margin:0 0 14px;padding:10px 12px;border:1px dashed var(--dim)}.acesso b{font-size:16px;letter-spacing:.12em}
@@ -344,7 +346,9 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
     <div class="kick">FlashZ // Equipe</div>
     <h1>Equipe</h1>
     <p class="lead">Quem cria acesso na tela de entrada aparece aqui como pendente. Supervisor vê só Vendedores e Acerto final. Dono vê tudo.</p>
-    <table class="eq"><thead><tr><th>E-mail</th><th>Perfil</th><th>Criado em</th><th></th></tr></thead><tbody id="eqB"></tbody></table>
+    <p class="note" id="eqRes" style="margin:18px 0 6px"></p>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" class="g" id="eqAtu">Atualizar lista</button></div>
+    <table class="eq"><thead><tr><th>E-mail</th><th>Perfil</th><th>Criado em</th><th>Ações</th></tr></thead><tbody id="eqB"></tbody></table>
   </section>
 
   <section class="palco" id="palco" hidden aria-label="Identidade do show"></section>
@@ -1173,10 +1177,17 @@ $('nf').onsubmit=async e=>{e.preventDefault();
 /* ---------- equipe ---------- */
 async function renderEq(){if(!DONO())return;let L=[];try{L=await COPOS.equipe()}catch{toast('Não foi possível carregar a equipe.');return}
   const PL={pendente:'Pendente',supervisor:'Supervisor',dono:'Dono'};
-  $('eqB').innerHTML=L.map(p=>`<tr data-u="${esc(p.user_id)}"><td>${esc(p.email||'')}</td><td>${p.user_id===ME?.id?'Dono (você)':`<select data-papel>${['pendente','supervisor','dono'].map(k=>`<option value="${k}"${p.papel===k?' selected':''}>${PL[k]}</option>`).join('')}</select>`}</td><td>${esc(when(p.criado))}</td><td>${p.user_id===ME?.id?'':'<button type="button" class="k" data-rmu>Remover acesso</button>'}</td></tr>`).join('')||'<tr><td colspan="4">Ninguém além de você.</td></tr>'}
+  const pend=L.filter(p=>p.papel==='pendente').length;$('eqRes').textContent=pend?`${pend} ${pend===1?'pessoa aguardando':'pessoas aguardando'} aprovação.`:'Ninguém aguardando aprovação.';
+  $('eqB').innerHTML=L.map(p=>{const eu=p.user_id===ME?.id;
+    const perfil=eu?'Dono (você)':p.papel==='pendente'?'<span class="pill pend">Aguardando aprovação</span>':`<select data-papel aria-label="Perfil">${['supervisor','dono'].map(k=>`<option value="${k}"${p.papel===k?' selected':''}>${PL[k]}</option>`).join('')}</select>`;
+    const acoes=eu?'':(p.papel==='pendente'?'<button type="button" data-aprova="supervisor">Aprovar como supervisor</button> <button type="button" class="g" data-aprova="dono">Aprovar como dono</button> ':'')+'<button type="button" class="k" data-rmu>'+(p.papel==='pendente'?'Recusar':'Remover acesso')+'</button>';
+    return `<tr data-u="${esc(p.user_id)}"${p.papel==='pendente'?' class="pendente"':''}><td>${esc(p.email||'')}</td><td>${perfil}</td><td>${esc(when(p.criado))}</td><td class="eqa">${acoes}</td></tr>`}).join('')||'<tr><td colspan="4">Ninguém além de você.</td></tr>'}
+$('eqAtu').onclick=()=>renderEq();
 $('eqB').addEventListener('change',async e=>{const s=e.target.closest('[data-papel]');if(!s)return;const u=s.closest('tr').dataset.u;
-  try{await COPOS.definirPapel(u,s.value);toast('Perfil atualizado')}catch{toast('Não foi possível alterar o perfil.')}renderEq()});
-$('eqB').addEventListener('click',async e=>{const b=e.target.closest('[data-rmu]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirmar remoção';return}
+  try{await COPOS.definirPapel(u,s.value);toast('Perfil alterado para '+(s.value==='dono'?'Dono':'Supervisor'))}catch{toast('Não foi possível alterar o perfil.')}renderEq()});
+$('eqB').addEventListener('click',async e=>{const ap=e.target.closest('[data-aprova]');
+  if(ap){const tr=ap.closest('tr');try{await COPOS.definirPapel(tr.dataset.u,ap.dataset.aprova);toast(`${tr.children[0].textContent} aprovado como ${ap.dataset.aprova==='dono'?'dono':'supervisor'}. Peça para recarregar a página.`)}catch{toast('Não foi possível aprovar.')}renderEq();return}
+  const b=e.target.closest('[data-rmu]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirmar';return}
   try{await COPOS.removerPerfil(b.closest('tr').dataset.u);toast('Acesso removido')}catch{toast('Não foi possível remover.')}renderEq()});
 document.addEventListener('click',async e=>{if(e.target.id!=='d-cod')return;const r=row(openId);if(!r)return;const c=novoCod();
   if(await w(()=>db.doc(P()+'/vendedores/'+r.id).update({codigo:c}),`Novo código do colete ${r.num}: ${c}`))setTimeout(renderDlg,400)});
