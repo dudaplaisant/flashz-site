@@ -418,7 +418,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
 
     <h2>Escalados e presença</h2>
     <div class="esc-res" id="escRes"></div>
-    <div class="row" style="margin:0 0 12px"><button type="button" class="g" id="imp-abrir">Importar lista de escalados</button><label style="flex:1;min-width:200px;max-width:360px"><input id="esc-q" type="search" placeholder="Filtrar por nome ou CPF" aria-label="Filtrar escalados" data-keep></label>
+    <div class="row" style="margin:0 0 12px"><button type="button" class="g" id="imp-abrir">Importar lista de escalados</button><button type="button" class="g" id="exp-esc">Exportar para Excel</button><label style="flex:1;min-width:200px;max-width:360px"><input id="esc-q" type="search" placeholder="Filtrar por nome ou CPF" aria-label="Filtrar escalados" data-keep></label>
       <select id="esc-f" aria-label="Situação" style="max-width:200px" data-keep><option value="">Todos</option><option value="aguardando">Aguardando</option><option value="presente">Presentes</option><option value="ausente">Ausentes</option></select></div>
     <div class="imp" id="imp" hidden>
       <p class="note" style="margin:0">Cole a lista copiada do Excel ou do Google Sheets, uma pessoa por linha. Colunas aceitas: nome, CPF, telefone, chave Pix e setor. Pode incluir a linha de títulos. Colete e presença são preenchidos no dia.</p>
@@ -1180,6 +1180,15 @@ $('escB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.
   else if(D.aus)w(()=>db.doc(P()+'/vendedores/'+D.aus).update({presenca:'ausente'}),'Marcado como ausente');
   else if(D.pres)w(()=>db.doc(P()+'/vendedores/'+D.pres).update({presenca:'aguardando'}),'Ausência desfeita');
   else if(D.rm){if(escArm!==D.rm){escArm=D.rm;b.textContent='Confirmar';return}escArm=null;w(()=>db.doc(P()+'/vendedores/'+D.rm).delete(),'Removido da lista')}};
+$('exp-esc').onclick=()=>{
+  const L=V.slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
+  if(!L.length){toast('Nenhum vendedor cadastrado nesta operação.');return}
+  const sit={presente:'Presente',ausente:'Ausente',aguardando:'Aguardando'};
+  const c=x=>{x=String(x??'');return /[";\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+  const linhas=[['Nome','CPF','Telefone','Pix','Setor','Colete','Situação'],...L.map(v=>[v.nome,v.cpf?cpfF(v.cpf):'',v.tel?telF(v.tel):'',v.pix||'',v.setor||'',v.num||'',sit[PRES(v)]])];
+  const b=new Blob(['\ufeff'+linhas.map(r=>r.map(c).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`vendedores-${opId}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast(L.length===1?"1 vendedor exportado.":`${L.length} vendedores exportados.`)};
 $('imp-abrir').onclick=()=>{$('imp').hidden=false;$('imp-t').focus()};$('imp-fechar').onclick=()=>{$('imp').hidden=true};
 $('imp-t').addEventListener('input',prevImp);$('imp-ok').onclick=doImp;
 for(const i of['c-tel','d-tel'])$(i).addEventListener('input',e=>{const x=e.target,f=telF(x.value);if(x.value!==f)x.value=f});
