@@ -395,6 +395,34 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
 
   <!-- vendedores -->
   <section class="view" id="v-op" hidden>
+    <h2>Chegada de vendedor</h2>
+    <form class="box checkin" id="ci">
+      <label class="busca">Buscar na lista de escalados<input id="c-busca" type="search" autocomplete="off" placeholder="Nome ou CPF do vendedor que chegou"><div class="ares" id="c-res" hidden></div></label>
+      <div class="cesc" id="c-esc" hidden></div>
+      <label>Colete<input id="c-col" type="number" min="1" step="1" inputmode="numeric" required data-keep></label>
+      <label class="w2">Nome completo<input id="c-nome" autocomplete="off" required data-keep></label>
+      <label>CPF<input id="c-cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14" autocomplete="off" required data-keep></label>
+      <label>Telefone<input id="c-tel" inputmode="tel" autocomplete="off" placeholder="(21) 99999-0000" maxlength="15" required data-keep></label>
+      <label class="w2">Chave Pix<input id="c-pix" autocomplete="off" required placeholder="CPF, celular, e-mail ou chave aleatória" data-keep></label>
+      <label class="w2">Setor designado<select id="c-setor" required data-keep></select></label>
+      <label>Retirada inicial<input id="c-ret" type="number" min="0" step="1" inputmode="numeric" placeholder="Copos" data-keep></label>
+      <label>Troco levado (R$)<input id="c-troco" inputmode="decimal" placeholder="0,00" data-keep></label>
+      <button type="submit" id="c-add" style="grid-column:1/-1">Cadastrar</button>
+    </form>
+    <div class="msg" id="c-msg"></div>
+
+    <h2>Reposição</h2>
+    <p class="note" style="margin:-4px 0 12px">Copos entregues ao vendedor durante o show. A devolução é lançada só no final, na aba Acerto final.</p>
+    <form class="box quick" id="quick">
+      <label>Nº do colete<input id="q-c" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex.: 12" data-keep></label>
+      <label>Copos<input id="q-n" type="number" min="1" step="1" inputmode="numeric" placeholder="0" data-keep></label>
+      <button type="submit" id="q-saida" class="w2">Lançar reposição</button>
+      <div class="presets" id="presets"></div>
+    </form>
+    <div id="q-name"></div>
+    <div class="msg" id="q-msg"></div>
+
+
     <div class="kpis">
       <div class="kpi"><b id="k-est">0</b><span>No estoque</span></div>
       <div class="kpi"><b id="k-campo">0</b><span>Com vendedores</span></div>
@@ -428,33 +456,6 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
     </div>
     <div class="scroll"><table class="stack esc" id="escT"><thead><tr><th>Vendedor</th><th>Telefone</th><th>Situação</th><th></th></tr></thead><tbody id="escB"></tbody></table></div>
     <p class="empty" id="escEmpty" hidden>Nenhum escalado importado. Use Importar lista de escalados, ou cadastre direto na chegada.</p>
-
-    <h2>Chegada de vendedor</h2>
-    <form class="box checkin" id="ci">
-      <label class="busca">Buscar na lista de escalados<input id="c-busca" type="search" autocomplete="off" placeholder="Nome ou CPF do vendedor que chegou"><div class="ares" id="c-res" hidden></div></label>
-      <div class="cesc" id="c-esc" hidden></div>
-      <label>Colete<input id="c-col" type="number" min="1" step="1" inputmode="numeric" required data-keep></label>
-      <label class="w2">Nome completo<input id="c-nome" autocomplete="off" required data-keep></label>
-      <label>CPF<input id="c-cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14" autocomplete="off" required data-keep></label>
-      <label>Telefone<input id="c-tel" inputmode="tel" autocomplete="off" placeholder="(21) 99999-0000" maxlength="15" required data-keep></label>
-      <label class="w2">Chave Pix<input id="c-pix" autocomplete="off" required placeholder="CPF, celular, e-mail ou chave aleatória" data-keep></label>
-      <label class="w2">Setor designado<select id="c-setor" required data-keep></select></label>
-      <label>Retirada inicial<input id="c-ret" type="number" min="0" step="1" inputmode="numeric" placeholder="Copos" data-keep></label>
-      <label>Troco levado (R$)<input id="c-troco" inputmode="decimal" placeholder="0,00" data-keep></label>
-      <button type="submit" id="c-add" style="grid-column:1/-1">Cadastrar</button>
-    </form>
-    <div class="msg" id="c-msg"></div>
-
-    <h2>Reposição</h2>
-    <p class="note" style="margin:-4px 0 12px">Copos entregues ao vendedor durante o show. A devolução é lançada só no final, na aba Acerto final.</p>
-    <form class="box quick" id="quick">
-      <label>Nº do colete<input id="q-c" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex.: 12" data-keep></label>
-      <label>Copos<input id="q-n" type="number" min="1" step="1" inputmode="numeric" placeholder="0" data-keep></label>
-      <button type="submit" id="q-saida" class="w2">Lançar reposição</button>
-      <div class="presets" id="presets"></div>
-    </form>
-    <div id="q-name"></div>
-    <div class="msg" id="q-msg"></div>
 
     <div class="tools">
       <label>Buscar<input id="f-q" type="search" placeholder="Nome, colete, CPF ou setor" data-keep></label>
@@ -809,7 +810,7 @@ function renderEsc(){const E=V.filter(v=>v.escalado),c={aguardando:0,presente:0,
   const L=E.filter(v=>(!f||PRES(v)===f)&&(!q||String(v.nome).toLowerCase().includes(q)||(qd.length>=3&&String(v.cpf||'').includes(qd)))).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
   $('escB').innerHTML=L.map(v=>{const p=PRES(v);return `<tr class="${p==='ausente'?'aus':''}"><td>${esc(v.nome)}<br><small>${v.cpf?'CPF '+esc(cpfF(v.cpf)):'sem CPF'}</small></td><td>${v.tel?esc(telF(v.tel)):'<small>sem telefone</small>'}</td>
     <td>${p==='presente'?`<span class="pill campo">Presente · colete ${esc(v.num)}</span><br><small>${esc(v.setor||'')}</small>`:p==='ausente'?'<span class="pill">Ausente</span>':'<span class="pill acertado">Aguardando</span>'}</td>
-    <td><div class="acoes">${!v.num?waBtn(v.tel,msgConf(v),'WhatsApp'):''}${p==='presente'?'':`<button type="button" class="g" data-edit="${esc(v.id)}">Editar</button><button type="button" class="g" data-rm="${esc(v.id)}">${escArm===v.id?'Confirmar':'Remover'}</button><div class="seg" role="group" aria-label="Presença de ${esc(v.nome)}"><button type="button" data-chegou="${esc(v.id)}" aria-pressed="false">Presente</button><button type="button" ${p==='ausente'?`data-pres="${esc(v.id)}" aria-pressed="true" title="Clique de novo para desfazer"`:`data-aus="${esc(v.id)}" aria-pressed="false"`}>Ausente</button></div>`}</div></td></tr>`}).join('');
+    <td><div class="acoes">${!v.num?waBtn(v.tel,'','WhatsApp'):''}${p==='presente'?'':`<button type="button" class="g" data-edit="${esc(v.id)}">Editar</button><button type="button" class="g" data-rm="${esc(v.id)}">${escArm===v.id?'Confirmar':'Remover'}</button><div class="seg" role="group" aria-label="Presença de ${esc(v.nome)}"><button type="button" data-chegou="${esc(v.id)}" aria-pressed="false">Presente</button><button type="button" ${p==='ausente'?`data-pres="${esc(v.id)}" aria-pressed="true" title="Clique de novo para desfazer"`:`data-aus="${esc(v.id)}" aria-pressed="false"`}>Ausente</button></div>`}</div></td></tr>`}).join('');
   $('escT').hidden=!E.length;$('escEmpty').hidden=E.length>0||!got.v;
   if(ciEsc&&!V.some(v=>v.id===ciEsc&&!v.num))limpaEsc();
 }
@@ -999,7 +1000,7 @@ function renderDlg(){
   const r=row(openId);if(!r){$('dlg').close();openId=null;return}
   $('d-title').textContent=`Colete ${r.num} · ${r.nome}`;
   $('d-acesso').innerHTML=r.num?(r.codigo?`Acesso ao acerto pelo celular: colete <b>${esc(r.num)}</b> · código <b>${esc(r.codigo)}</b> <button type="button" class="g" id="d-cod" style="margin-left:8px;padding:4px 8px;font-size:11px">Gerar novo código</button>`:`Sem código de acesso ao acerto. <button type="button" class="g" id="d-cod" style="margin-left:8px;padding:4px 8px;font-size:11px">Gerar código</button>`):'';
-  {const wa=[r.codigo?waBtn(r.tel,msgAcesso(r),'Enviar acesso por WhatsApp'):'',waBtn(r.tel,msgConf(r),'Enviar confirmação')].filter(Boolean).join(' ');if(wa)$('d-acesso').insertAdjacentHTML('beforeend',`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${wa}</div>`);if(!$('d-acesso').innerHTML)$('d-acesso').hidden=true;else $('d-acesso').hidden=false}
+  {const wa=[r.codigo?waBtn(r.tel,msgAcesso(r),'Enviar acesso por WhatsApp'):'',waBtn(r.tel,'','Abrir conversa')].filter(Boolean).join(' ');if(wa)$('d-acesso').insertAdjacentHTML('beforeend',`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${wa}</div>`);if(!$('d-acesso').innerHTML)$('d-acesso').hidden=true;else $('d-acesso').hidden=false}
   $('d-s').textContent=int(r.s);$('d-d').textContent=int(r.d);
   const f=r.st!=='campo';
   $('d-m').textContent=int(f?r.vend:r.maos);$('d-ml').textContent=f?'Vendidos':'Em mãos';
@@ -1080,7 +1081,7 @@ function msgAcesso(v){return [
   `No fim do show, acesse ${LINK_VEND()} pelo celular, entre com o colete e o código, e informe quantos copos vai devolver e quanto recebeu em dinheiro, cartão e Pix. Depois procure o supervisor para a contagem e a liberação.`,
   ``,
   `Não compartilhe o seu código com ninguém.`].join('\n')}
-const waHref=(tel,txt)=>{const d=telD(tel);return d?`https://wa.me/55${d}?text=${encodeURIComponent(txt)}`:''};
+const waHref=(tel,txt)=>{const d=telD(tel);return d?`https://wa.me/55${d}`+(txt?`?text=${encodeURIComponent(txt)}`:''):''};
 const waBtn=(tel,txt,rot)=>{const h=waHref(tel,txt);return h?`<a class="wa" href="${esc(h)}" target="_blank" rel="noopener">${WA_ICO}${esc(rot)}</a>`:''};
 
 let editId=null;
