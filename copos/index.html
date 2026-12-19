@@ -1241,7 +1241,7 @@ $('a-copyCx').onclick=async()=>{if(!cx||!cx.n){toast('Nenhum acerto fechado aind
   try{await navigator.clipboard.writeText(L.map(x=>x.join('\t')).join('\n'));toast('Fechamento do caixa copiado. Cole no Excel ou no Google Sheets.')}catch{toast('Não foi possível copiar neste navegador.')}};
 $('a-copy').onclick=()=>copiar(false);$('a-copyP').onclick=()=>copiar(true);
 $('pf').onsubmit=async e=>{e.preventDefault();if(!opId)return;
-  const c={nome:$('p-nome').value.trim().slice(0,60),subtitulo:$('p-sub').value.trim().slice(0,80),local:$('p-local').value.trim().slice(0,60),cidade:$('p-cidade').value.trim().slice(0,60),data:$('p-data').value,chegada:$('p-cheg').value.trim().slice(0,400),
+  const c={nome:$('p-nome').value.trim().slice(0,60),subtitulo:$('p-sub').value.trim().slice(0,80),local:$('p-local').value.trim().slice(0,60),cidade:$('p-cidade').value.trim().slice(0,60),data:$('p-data').value,chegada:$('p-cheg').value.trim().slice(0,1000),
     copos:Math.max(0,Math.floor(num($('p-copos').value))),preco:num($('p-preco').value),custo:num($('p-custo').value),comissao:num($('p-com').value),
     contratante:$('p-contr').value.trim().slice(0,40),royalties:num($('p-roy').value)/100,impostos:num($('p-imp').value)/100,taxaCartao:num($('p-taxa').value)/100,cartaoPct:Math.min(1,num($('p-cpct').value)/100),custoBase:$('p-base').value,
     confirmados:Math.max(0,Math.floor(num($('p-conf').value))),
