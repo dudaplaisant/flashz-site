@@ -411,6 +411,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
       <label class="w2">Posto designado (acesso ou setor)<select id="c-setor" required data-keep></select><a class="mapa-l" id="c-mapa" href="marca/mapa-maracana.jpg" target="_blank" rel="noopener" hidden>Ver mapa de setores e portões</a></label>
       <label>Retirada inicial<input id="c-ret" type="number" min="0" step="1" inputmode="numeric" placeholder="Copos" data-keep></label>
       <label>Troco levado (R$)<input id="c-troco" inputmode="decimal" placeholder="0,00" data-keep></label>
+      <label class="w2">Trabalha<select id="c-dupla" data-keep></select><small class="note" style="font-size:12px;margin-top:4px">Em dupla, a retirada, as reposições e o acerto ficam numa conta só, no colete de quem chegou primeiro.</small></label>
       <button type="submit" id="c-add" style="grid-column:1/-1">Cadastrar</button>
     </form>
     <div class="msg" id="c-msg"></div>
@@ -619,6 +620,14 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
       </div>
       <div class="msg" id="d-msg"></div>
     </div>
+    <div class="box" id="d-dupBox">
+      <h4>Dupla</h4>
+      <p class="note" id="d-dupNote" style="margin:0 0 10px"></p>
+      <div class="g2">
+        <label>Trabalha<select id="d-dupla"></select></label>
+        <button type="button" id="d-dupSave">Salvar dupla</button>
+      </div>
+    </div>
     <div class="box">
       <h4>Acerto</h4>
       <p class="note" id="d-acNote" style="margin:0"></p>
@@ -674,6 +683,16 @@ const pixOk=s=>{s=String(s||'').trim();if(!s)return false;const d=s.replace(/\D/
 const SET=()=>(Array.isArray(cfg.setores)?cfg.setores:[]).map(x=>typeof x==='string'?{nome:x,min:0,tipo:'setor'}:{nome:String(x.nome||''),min:Math.max(0,Math.floor(+x.min||0)),tipo:x.tipo==='acesso'?'acesso':'setor'}).filter(x=>x.nome);
 const porSetor=()=>{const c={};for(const v of V)if(v.setor&&v.num)c[v.setor]=(c[v.setor]||0)+1;return c};
 const PRES=v=>v.num?'presente':(v.presenca==='ausente'?'ausente':'aguardando');
+/* duplas: os dois cadastros apontam um para o outro (dupla) e para o titular (dTit), dono da conta de copos */
+let DUPM={};
+function dupMap(){const by=Object.fromEntries(V.map(v=>[v.id,v])),m={};
+  for(const v of V){const p=v.dupla&&by[v.dupla];if(!p||p.id===v.id||p.dupla!==v.id||m[v.id])continue;
+    const t=v.dTit&&v.dTit===p.dTit&&(v.dTit===v.id||v.dTit===p.id)?v.dTit:((+v.num||1e9)<=(+p.num||1e9)?v.id:p.id);
+    m[v.id]={par:p.id,tit:t};m[p.id]={par:v.id,tit:t}}
+  return m}
+const TIT=id=>DUPM[id]?DUPM[id].tit:id;
+const primeiro=n=>String(n||'').trim().split(/\s+/)[0]||'';
+const vRot=v=>v?`${v.num?v.num+' · ':''}${v.nome||''}`:'';
 function fillSetor(sel,cur){const L=SET(),c=porSetor();
   let h=L.length?'<option value="">Escolha o posto</option>':'<option value="">Cadastre os postos em Premissas</option>';
   const op=x=>{const n=c[x.nome]||0,f=x.min-n;return `<option value="${esc(x.nome)}">${esc(x.nome)}${x.min?` · ${n}/${x.min}${f>0?` · faltam ${f}`:''}`:` · ${n}`}</option>`};
@@ -686,7 +705,7 @@ function renderCob(){const L=SET(),c=porSetor(),tot=V.length,min=L.reduce((a,x)=
   $('cobRes').innerHTML=L.length?[`<span><b>${int(tot)}</b> cadastrados</span>`,conf?`<span><b>${int(conf)}</b> confirmados</span>`:'',`<span><b>${int(min)}</b> mínimo (${L.length} setores)</span>`,
     falt?`<span><b>${int(falt)}</b> vagas abertas em ${semS} ${semS===1?'setor':'setores'}</span>`:`<span><b>Mínimo coberto</b></span>`,conf&&conf<min?`<span><b>Atenção:</b> confirmados abaixo do mínimo</span>`:''].join(''):'<span>Cadastre os setores e o mínimo por setor em Premissas.</span>';
   $('cob').innerHTML=L.map(x=>{const n=c[x.nome]||0,f=x.min&&n<x.min;return `<div class="${f?'falta':x.min?'ok':''}" data-setor="${esc(x.nome)}" title="Ver vendedores deste setor"><b>${esc(x.nome)}</b><span><em>${int(n)}</em>${x.min?(f?`faltam ${x.min-n} de ${x.min}`:`mínimo ${x.min} ok`):''}</span>${x.min?`<i><s style="width:${Math.min(100,n/x.min*100)}%"></s></i>`:''}</div>`}).join('');
-  fillSetor($('c-setor'),$('c-setor').value);$('c-mapa').hidden=!/maracan/i.test(String(cfg.local||''))}
+  fillSetor($('c-setor'),$('c-setor').value);fillDupla($('c-dupla'),null,$('c-dupla').value);$('c-mapa').hidden=!/maracan/i.test(String(cfg.local||''))}
 const byCol=c=>{c=parseInt(c,10);return rows.find(r=>+r.num===c)};
 const STL={campo:'Em campo',acertado:'Acertado',pago:'Pago'};
 const when=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
@@ -702,10 +721,16 @@ const difLow=d=>{const t=difTxt(d);return t[0].toLowerCase()+t.slice(1)};
 const difCls=d=>Math.abs(d)<0.005?'d-ok':'d-no';
 const money=v=>{v=String(v||'').trim().replace(/[R$\s]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=parseFloat(v);return isFinite(n)&&n>=0?Math.round(n*100)/100:NaN};
 function calc(){
+  DUPM=dupMap();const by=Object.fromEntries(V.map(v=>[v.id,v]));
   const per={};for(const v of V)per[v.id]={s:0,d:0,ns:0,h:[]};
-  for(const m of M){const p=per[m.v];if(!p)continue;const q=+m.qtd||0;if(m.tipo==='saida'){p.s+=q;p.ns++}else p.d+=q;p.h.push(m)}
-  rows=V.map(v=>{const p=per[v.id],st=v.status||'campo',f=st!=='campo',d=p.d+(f?(+v.devolvidos||0):0),liq=p.s-d;
-    return {...v,st,s:p.s,d,ns:p.ns,h:p.h.sort((a,b)=>String(b.em).localeCompare(String(a.em))),maos:f?0:liq,vend:f?liq:0,rec:f?liq*cfg.comissao:0,...grana(v,f?liq:0)}})
+  for(const m of M){const p=per[TIT(m.v)];if(!p)continue;const q=+m.qtd||0;if(m.tipo==='saida'){p.s+=q;p.ns++}else p.d+=q;p.h.push(m)}
+  rows=V.map(v=>{const du=DUPM[v.id],tit=du?du.tit:v.id,lv=by[tit],par=du?by[du.par]:null,p=per[tit];
+    const st=v.status||'campo',f=(lv.status||'campo')!=='campo',d=p.d+(f?(+lv.devolvidos||0):0),liq=p.s-d,parte=du?2:1;
+    const dx=du?{par:du.par,parNome:par.nome||'',parNum:par.num,tit,sub:tit!==v.id}:{};
+    /* quem não é titular fica zerado nas somas: copos e dinheiro contam só no titular; a comissão é dividida */
+    if(dx.sub)return {...v,...dx,st,s:0,d:0,ns:0,h:[],maos:0,vend:0,vendPar:f?liq:0,rec:f?liq*cfg.comissao/2:0,tem:false,ent:0,esp:0,trc:0,dif:0,dinheiro:0,cartao:0,recPix:0,trocoProprio:+v.troco||0,troco:0};
+    const troco=Math.round(((+v.troco||0)+(par?(+par.troco||0):0))*100)/100;
+    return {...v,...dx,st,trocoProprio:+v.troco||0,troco,s:p.s,d,ns:p.ns,h:p.h.sort((a,b)=>String(b.em).localeCompare(String(a.em))),maos:f?0:liq,vend:f?liq:0,vendPar:f?liq:0,rec:f?liq*cfg.comissao/parte:0,...grana({...v,troco},f?liq:0)}})
     .sort((a,b)=>(a.num||0)-(b.num||0));
   T={s:0,d:0,campo:0,vend:0,pagar:0,pago:0,nCampo:0,nPago:0};
   for(const r of rows){T.s+=r.s;T.d+=r.d;T.campo+=r.maos;T.vend+=r.vend;if(r.st==='acertado')T.pagar+=r.rec;if(r.st==='pago'){T.pago+=r.rec;T.nPago++}if(r.st==='campo'&&r.s>0)T.nCampo++}
@@ -807,8 +832,8 @@ function renderOps(){
   $('opsEmpty').hidden=OPS.length>0||!got.ops;
 }
 function renderHint(){
-  const v=$('q-c').value.trim(),r=v&&byCol(v);
-  $('q-name').textContent=!v?'':r?`Colete ${r.num} · ${r.nome} · ${r.st==='campo'?int(r.maos)+' copos em mãos':STL[r.st]}`:`Colete ${v} não cadastrado nesta operação.`;
+  const v=$('q-c').value.trim(),r0=v&&byCol(v),r=r0&&row(TIT(r0.id));
+  $('q-name').textContent=!v?'':r?`Colete ${r0.num} · ${r0.nome}${r0.par?` · dupla com ${r0.parNum??''} · ${primeiro(r0.parNome)}`:''} · ${r.st==='campo'?int(r.maos)+(r0.par?' copos em mãos da dupla':' copos em mãos'):STL[r.st]}`:`Colete ${v} não cadastrado nesta operação.`;
 }
 let ciEsc=null,escArm=null;
 function renderEsc(){const E=V.filter(v=>v.escalado),c={aguardando:0,presente:0,ausente:0};for(const v of E)c[PRES(v)]++;
@@ -816,7 +841,7 @@ function renderEsc(){const E=V.filter(v=>v.escalado),c={aguardando:0,presente:0,
   const q=$('esc-q').value.trim().toLowerCase(),qd=q.replace(/\D/g,''),f=$('esc-f').value;
   const L=E.filter(v=>(!f||PRES(v)===f)&&(!q||String(v.nome).toLowerCase().includes(q)||(qd.length>=3&&String(v.cpf||'').includes(qd)))).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
   $('escB').innerHTML=L.map(v=>{const p=PRES(v);return `<tr class="${p==='ausente'?'aus':''}"><td>${esc(v.nome)}<br><small>${v.cpf?'CPF '+esc(cpfF(v.cpf)):'sem CPF'}</small></td><td>${v.tel?esc(telF(v.tel)):'<small>sem telefone</small>'}</td>
-    <td>${p==='presente'?`<span class="pill campo">Presente · colete ${esc(v.num)}</span><br><small>${esc(v.setor||'')}</small>`:p==='ausente'?'<span class="pill">Ausente</span>':'<span class="pill acertado">Aguardando</span>'}</td>
+    <td>${p==='presente'?`<span class="pill campo">Presente · colete ${esc(v.num)}</span><br><small>${esc([DUPM[v.id]?'Dupla com '+vRot(V.find(x=>x.id===DUPM[v.id].par)):'',v.setor||''].filter(Boolean).join(' · '))}</small>`:p==='ausente'?'<span class="pill">Ausente</span>':'<span class="pill acertado">Aguardando</span>'}</td>
     <td><div class="acoes">${!v.num?waBtn(v.tel,'','WhatsApp'):''}${p==='presente'?'':`<button type="button" class="g" data-edit="${esc(v.id)}">Editar</button><button type="button" class="g" data-rm="${esc(v.id)}">${escArm===v.id?'Confirmar':'Remover'}</button><div class="seg" role="group" aria-label="Presença de ${esc(v.nome)}"><button type="button" data-chegou="${esc(v.id)}" aria-pressed="false">Presente</button><button type="button" ${p==='ausente'?`data-pres="${esc(v.id)}" aria-pressed="true" title="Clique de novo para desfazer"`:`data-aus="${esc(v.id)}" aria-pressed="false"`}>Ausente</button></div>`}</div></td></tr>`}).join('');
   $('escT').hidden=!E.length;$('escEmpty').hidden=E.length>0||!got.v;
   if(ciEsc&&!V.some(v=>v.id===ciEsc&&!v.num))limpaEsc();
@@ -863,7 +888,7 @@ async function doImp(){const ok=impRows.filter(r=>!r.er.length);if(!ok.length||!
 function renderTable(){
   const q=$('f-q').value.trim().toLowerCase(),qd=cpfD(q),fs=$('f-s').value;
   const list=rows.filter(r=>r.num&&(!fs||r.st===fs)&&(!q||String(r.num)===q||String(r.nome).toLowerCase().includes(q)||String(r.setor||'').toLowerCase().includes(q)||(qd.length>=3&&String(r.cpf||'').includes(qd))));
-  $('tb').innerHTML=list.map(r=>`<tr tabindex="0" data-id="${esc(r.id)}"><td class="col">${esc(r.num)}</td><td>${esc(r.nome)}<br><small>${[r.setor||'',r.cpf?'CPF '+cpfF(r.cpf):'',r.tel?telF(r.tel):'',(+r.troco||0)?'Troco '+brl(r.troco):''].filter(Boolean).map(esc).join(' · ')}</small></td><td>${int(r.s)}${r.ns>1?` <small>(${r.ns}x)</small>`:''}</td><td>${int(r.d)}</td><td>${r.st==='campo'?int(r.maos):''}</td><td>${r.st!=='campo'?int(r.vend):''}</td><td>${r.st!=='campo'?brl(r.rec):''}</td><td><span class="pill ${r.st}">${r.st==='campo'&&!r.s?'Sem retirada':STL[r.st]}</span></td></tr>`).join('');
+  $('tb').innerHTML=list.map(r=>`<tr tabindex="0" data-id="${esc(r.id)}"><td class="col">${esc(r.num)}</td><td>${esc(r.nome)}<br><small>${[r.par?`Dupla com ${r.parNum??''} · ${primeiro(r.parNome)}${r.sub?'':' (conta da dupla)'}`:'',r.setor||'',r.cpf?'CPF '+cpfF(r.cpf):'',r.tel?telF(r.tel):'',(+r.troco||0)?'Troco '+brl(r.troco):''].filter(Boolean).map(esc).join(' · ')}</small></td>${r.sub?`<td colspan="4"><small>Copos na conta do colete ${esc(r.parNum??'')}</small></td>`:`<td>${int(r.s)}${r.ns>1?` <small>(${r.ns}x)</small>`:''}</td><td>${int(r.d)}</td><td>${r.st==='campo'?int(r.maos):''}</td><td>${r.st!=='campo'?int(r.vend):''}</td>`}<td>${r.st!=='campo'?brl(r.rec):''}</td><td><span class="pill ${r.st}">${r.st==='campo'&&!r.s?(r.sub?'Em dupla':'Sem retirada'):STL[r.st]}</span></td></tr>`).join('');
   $('empty').hidden=V.some(v=>v.num)||!got.v;
 }
 function renderDre(){
@@ -892,34 +917,37 @@ function renderDre(){
 
 /* ---------- acerto final ---------- */
 const draft={};let acDirty=false,acOpen=null,cx=null;
-function abrirAc(id){acOpen=id;$('a-q').value='';$('a-res').hidden=true;if(view!=='ac'){location.hash=opId+'-acerto';setTimeout(()=>window.scrollTo(0,0),0);return}$('a-q').value='';$('a-res').hidden=true;acDirty=false;renderAcerto();$('acB').scrollIntoView({behavior:'smooth',block:'start'});const i=$('acB').querySelector('[data-k="dev"]');if(i)setTimeout(()=>i.focus({preventScroll:true}),300)}
+function abrirAc(id){id=TIT(id);acOpen=id;$('a-q').value='';$('a-res').hidden=true;if(view!=='ac'){location.hash=opId+'-acerto';setTimeout(()=>window.scrollTo(0,0),0);return}$('a-q').value='';$('a-res').hidden=true;acDirty=false;renderAcerto();$('acB').scrollIntoView({behavior:'smooth',block:'start'});const i=$('acB').querySelector('[data-k="dev"]');if(i)setTimeout(()=>i.focus({preventScroll:true}),300)}
 function movTab(r){const sa=r.h.filter(m=>m.tipo==='saida').slice().sort((a,b)=>String(a.em).localeCompare(String(b.em))),dv=r.h.filter(m=>m.tipo!=='saida');
   const L=sa.map((m,i)=>`<tr><td>${i?`Reposição ${i}`:'Retirada inicial'}<small>${esc(when(m.em))}</small></td><td>${int(m.qtd)}</td></tr>`);
   for(const m of dv)L.push(`<tr><td>Devolução durante o show<small>${esc(when(m.em))}</small></td><td>−${int(m.qtd)}</td></tr>`);
   return `<table>${L.join('')||'<tr><td>Nenhuma retirada</td><td>0</td></tr>'}<tr class="tot"><td>Total retirado</td><td>${int(r.s-(dv.reduce((a,m)=>a+(+m.qtd||0),0)))} copos</td></tr></table>`}
-function vpage(r){const fech=r.st!=='campo';
+function pagHtml(r){const L=[r,...(r.par?[row(r.par)].filter(Boolean):[])],du=L.length>1;
+  const blk=x=>`<div class="apagar"><div><span>${du?esc(primeiro(x.nome))+': ':''}${x.pgForma==='dinheiro'?'Comissão paga em dinheiro':x.st==='pago'?'Comissão paga via Pix':'Comissão a pagar via Pix'}</span><small>${x.pgForma==='dinheiro'?'Paga na hora, em espécie':'Pix: '+esc(x.pix||'não informado')}${du?' · metade da comissão da dupla':''}</small></div><b>${brl(x.rec)}</b></div>`
+    +(x.pgForma!=='dinheiro'?`<div class="acoes">${x.st==='pago'?`<button type="button" class="g" data-despagar="${esc(x.id)}"${ro?' disabled':''}>Desfazer pagamento${du?' de '+esc(primeiro(x.nome)):''}</button>`:`<button type="button" data-pagar="${esc(x.id)}"${ro?' disabled':''}>Marcar como pago via Pix${du?' · '+esc(primeiro(x.nome)):''}</button>`}</div>`:'');
+  return L.map(blk).join('')+(L.some(x=>x.st==='pago'&&x.pgForma!=='dinheiro')?'':`<div class="acoes"><button type="button" class="g" data-reabrir="${esc(r.id)}"${ro?' disabled':''}>Reabrir acerto</button></div>`)}
+function vpage(r){const fech=r.st!=='campo',pr=r.par?row(r.par):null;
   const cab=`<button type="button" class="g volta" data-voltar>← Voltar à lista</button>
-   <div class="cab"><span class="n">${esc(r.num)}</span><div><h3>${esc(r.nome)}</h3><p>${[r.setor,r.cpf?'CPF '+cpfF(r.cpf):'',r.tel?telF(r.tel):''].filter(Boolean).map(esc).join(' · ')}</p></div><span class="pill ${r.st}">${fech?(r.st==='pago'?'Pago':'Liberado'):'Em campo'}</span></div>`;
+   <div class="cab"><span class="n">${esc(r.num)}${pr?'+'+esc(pr.num??''):''}</span><div><h3>${esc(r.nome)}${pr?' e '+esc(pr.nome):''}</h3><p>${[pr?'Dupla · conta única de copos':'',r.setor,r.cpf?'CPF '+cpfF(r.cpf):'',r.tel?telF(r.tel):''].filter(Boolean).map(esc).join(' · ')}</p></div><span class="pill ${r.st}">${fech?(r.st==='pago'?'Pago':'Liberado'):'Em campo'}</span></div>`;
   if(fech){const ok=!r.tem||Math.abs(r.dif)<0.005;
     return `<div class="vp">${cab}<div class="cols"><div><h4>Copos retirados</h4>${movTab(r)}</div>
      <div><h4>Fechamento</h4><table><tr><td>Copos devolvidos</td><td>${int(r.d)}</td></tr><tr><td>Copos vendidos</td><td>${int(r.vend)}</td></tr><tr><td>Vendas (${int(r.vend)} × ${brl(cfg.preco)})</td><td>${brl(r.esp)}</td></tr>${r.trc?`<tr><td>Troco levado</td><td>${brl(r.trc)}</td></tr>`:''}<tr><td>Total a entregar</td><td>${brl(r.esp+r.trc)}</td></tr>
      <tr><td>Dinheiro</td><td>${brl(r.dinheiro)}</td></tr><tr><td>Cartão</td><td>${brl(r.cartao)}</td></tr><tr><td>Pix</td><td>${brl(r.recPix)}</td></tr><tr class="tot"><td>Entregue</td><td>${r.tem?brl(r.ent):'Não informado'}</td></tr></table></div></div>
      <div class="veredito ${ok?'ok':'no'}">${ok?'Valor bate.':difTxt(r.dif)+'.'} Acerto fechado${r.acertoEm?' em '+esc(when(r.acertoEm)):''}.</div>
-     <div class="apagar"><div><span>${r.pgForma==='dinheiro'?'Comissão paga em dinheiro':r.st==='pago'?'Comissão paga via Pix':'Comissão a pagar via Pix'}</span><small>${r.pgForma==='dinheiro'?'Paga na hora, em espécie':'Pix: '+esc(r.pix||'não informado')}</small></div><b>${brl(r.rec)}</b></div>
-     <div class="acoes">${r.pgForma==='dinheiro'?`<button type="button" class="g" data-reabrir="${esc(r.id)}"${ro?' disabled':''}>Reabrir acerto</button>`:r.st==='pago'?`<button type="button" class="g" data-despagar="${esc(r.id)}"${ro?' disabled':''}>Desfazer pagamento</button>`:`<button type="button" data-pagar="${esc(r.id)}"${ro?' disabled':''}>Marcar como pago via Pix</button><button type="button" class="g" data-reabrir="${esc(r.id)}"${ro?' disabled':''}>Reabrir acerto</button>`}</div></div>`}
-  const dc=DEC[r.id],DK={dev:'dev',din:'din',car:'car',pix:'pix'};
+     ${pr?`<p class="note" style="margin:14px 0 0">Comissão da dupla: ${brl(r.rec+(pr.rec||0))} por ${int(r.vend)} copos, dividida meio a meio.</p>`:''}${pagHtml(r)}</div>`}
+  const dc=DEC[r.id]||(pr&&DEC[pr.id]),DK={dev:'dev',din:'din',car:'car',pix:'pix'};
   const F=(k,sv)=>esc(draft[r.id]?.[k]??(sv!=null?String(sv).replace('.',','):dc&&dc[DK[k]]!=null?String(dc[DK[k]]).replace('.',','):''));
   return `<div class="vp acc" data-id="${esc(r.id)}">${cab}<div class="cols"><div><h4>Copos retirados</h4>${movTab(r)}
      ${(+r.troco||0)?`<p class="note" style="margin-top:10px"><b>Troco levado: ${brl(r.troco)}.</b> Volta junto no acerto e entra no total a entregar.</p>`:''}
      <p class="note" style="margin-top:10px">Se vender tudo, tem que entregar ${brl(r.maos*cfg.preco+(+r.troco||0))}${(+r.troco||0)?', com o troco':''}.</p></div>
-    <div><h4>Contagem final</h4>${dc?`<div class="decl"><b>Declarado pelo vendedor${dc.em?' às '+esc(when(dc.em).split(' ').pop()):''}</b><p>Devolve ${int(dc.dev)} copos · dinheiro ${brl(dc.din)} · cartão ${brl(dc.car)} · Pix ${brl(dc.pix)}</p><p class="note" style="margin-top:6px">Os campos abaixo já vêm com a declaração. Conte os copos e confira os valores antes de liberar.</p></div>`:'<p class="note" style="margin:0 0 12px">O vendedor ainda não enviou a declaração pelo celular. Preencha direto aqui.</p>'}<div class="in" style="grid-template-columns:1fr 1fr">
+    <div><h4>Contagem final</h4>${dc?`<div class="decl"><b>Declarado pel${pr?'a dupla':'o vendedor'}${dc.em?' às '+esc(when(dc.em).split(' ').pop()):''}</b><p>Devolve ${int(dc.dev)} copos · dinheiro ${brl(dc.din)} · cartão ${brl(dc.car)} · Pix ${brl(dc.pix)}</p><p class="note" style="margin-top:6px">Os campos abaixo já vêm com a declaração. Conte os copos e confira os valores antes de liberar.</p></div>`:'<p class="note" style="margin:0 0 12px">O vendedor ainda não enviou a declaração pelo celular. Preencha direto aqui.</p>'}<div class="in" style="grid-template-columns:1fr 1fr">
      <label style="grid-column:1/-1">Copos devolvidos<input type="number" min="0" max="${r.maos}" step="1" inputmode="numeric" data-k="dev" value="${F('dev',r.devolvidos)}"></label>
      <label>Dinheiro (R$)<input inputmode="decimal" data-k="din" placeholder="0,00" value="${F('din',r.dinheiro)}"></label>
      <label>Cartão (R$)<input inputmode="decimal" data-k="car" placeholder="0,00" value="${F('car',r.cartao)}"></label>
      <label>Pix (R$)<input inputmode="decimal" data-k="pix" placeholder="0,00" value="${F('pix',r.recPix)}"></label></div></div></div>
     <div class="big"><div><span>Copos vendidos</span><b data-o="vd"></b></div><div><span>Total a entregar${(+r.troco||0)?' (com troco)':''}</span><b data-o="es"></b></div><div><span>Entregue</span><b data-o="en"></b></div></div>
     <div class="veredito" data-o="ver">Informe os copos devolvidos e quanto chegou em dinheiro, cartão e Pix.</div>
-    <div class="apagar"><div><span>Comissão do vendedor</span><small>Pix: ${esc(r.pix||'não informado')}</small></div><b data-o="rc">—</b></div>
+    <div class="apagar"><div><span>${pr?'Comissão da dupla':'Comissão do vendedor'}</span><small>${pr?`Meio a meio: ${esc(primeiro(r.nome))} (Pix ${esc(r.pix||'não informado')}) e ${esc(primeiro(pr.nome))} (Pix ${esc(pr.pix||'não informado')})`:'Pix: '+esc(r.pix||'não informado')}</small></div><b data-o="rc">—</b></div>
     <div><h4>Pagamento da comissão</h4><div class="forma">
      <label><input type="radio" name="forma-${esc(r.id)}" value="dinheiro" data-k="forma"${(draft[r.id]?.forma??r.pgForma)==='dinheiro'?' checked':''}><span>Pago agora em dinheiro<small>Sai do caixa em espécie e já fica como pago.</small></span></label>
      <label><input type="radio" name="forma-${esc(r.id)}" value="pix" data-k="forma"${(draft[r.id]?.forma??r.pgForma)==='pix'?' checked':''}><span>Pagar depois via Pix<small>Vai para os pagamentos pendentes no Fechamento de caixa.</small></span></label></div></div>
@@ -927,26 +955,27 @@ function vpage(r){const fech=r.st!=='campo';
 
 const br2=n=>(+n||0).toFixed(2).replace('.',',');
 function renderAcerto(){
-  const camp=rows.filter(r=>r.st==='campo'&&r.s>0),fech=rows.filter(r=>r.st!=='campo');
-  $('a-falta').textContent=int(camp.length);$('a-feito').textContent=int(fech.length);
+  const camp=rows.filter(r=>r.st==='campo'&&r.s>0),fech=rows.filter(r=>r.st!=='campo'),fechT=fech.filter(r=>!r.sub);
+  const nm=r=>`<b>${esc(r.num)}${r.par?'+'+esc(r.parNum??''):''}</b>${esc(r.nome)}${r.par?' e '+esc(primeiro(r.parNome)):''}`;
+  $('a-falta').textContent=int(camp.length);$('a-feito').textContent=int(fechT.length);
   $('a-ndif').textContent=int(fech.filter(r=>r.tem&&Math.abs(r.dif)>=0.005).length);
   const sm=k=>fech.reduce((a,r)=>a+(+r[k]||0),0),esp=fech.reduce((a,r)=>a+r.esp,0),trc=fech.reduce((a,r)=>a+r.trc,0),trcCampo=rows.filter(r=>r.st==='campo'&&r.num).reduce((a,r)=>a+(+r.troco||0),0),ent=fech.reduce((a,r)=>a+r.ent,0),dif=Math.round((ent-esp-trc)*100)/100,nd=fech.filter(r=>r.tem&&Math.abs(r.dif)>=0.005).length;
   const pago=fech.filter(r=>r.st==='pago').reduce((a,x)=>a+x.rec,0),com=fech.reduce((a,x)=>a+x.rec,0),pDin=fech.filter(r=>r.pgForma==='dinheiro').reduce((a,x)=>a+x.rec,0),pPixOk=fech.filter(r=>r.pgForma!=='dinheiro'&&r.st==='pago').reduce((a,x)=>a+x.rec,0),pPixPend=fech.filter(r=>r.pgForma!=='dinheiro'&&r.st!=='pago').reduce((a,x)=>a+x.rec,0);
   const C=k=>`<small>${fech.length?Math.round(sm(k)/(ent||1)*100):0}% do recebido</small>`;
-  cx={din:sm('dinheiro'),car:sm('cartao'),pix:sm('recPix'),ent,esp,trc,trcCampo,vendas:ent-trc,dif,com,pago,falta:com-pago,liq:ent-trc-com,pDin,pPixOk,pPixPend,especie:sm('dinheiro')-pDin,n:fech.length,nd,vend:fech.reduce((a,x)=>a+x.vend,0)};
-  $('a-caixa').innerHTML=[`<div><span>Cartão</span><b>${brl(cx.car)}</b>${C('cartao')}${TX()?`<small>taxa ${pct(TX())}: −${brl(cx.car*TX())}</small>`:''}</div>`,`<div><span>Pix</span><b>${brl(cx.pix)}</b>${C('recPix')}</div>`,`<div><span>Dinheiro</span><b>${brl(cx.din)}</b>${C('dinheiro')}</div>`,`<div class="tot"><span>Total recebido</span><b>${brl(ent)}</b><small>${int(cx.n)} ${cx.n===1?'vendedor acertado':'vendedores acertados'}${trc?', inclui troco':''}</small></div>`,
+  cx={din:sm('dinheiro'),car:sm('cartao'),pix:sm('recPix'),ent,esp,trc,trcCampo,vendas:ent-trc,dif,com,pago,falta:com-pago,liq:ent-trc-com,pDin,pPixOk,pPixPend,especie:sm('dinheiro')-pDin,n:fechT.length,nd,vend:fech.reduce((a,x)=>a+x.vend,0)};
+  $('a-caixa').innerHTML=[`<div><span>Cartão</span><b>${brl(cx.car)}</b>${C('cartao')}${TX()?`<small>taxa ${pct(TX())}: −${brl(cx.car*TX())}</small>`:''}</div>`,`<div><span>Pix</span><b>${brl(cx.pix)}</b>${C('recPix')}</div>`,`<div><span>Dinheiro</span><b>${brl(cx.din)}</b>${C('dinheiro')}</div>`,`<div class="tot"><span>Total recebido</span><b>${brl(ent)}</b><small>${int(cx.n)} ${cx.n===1?'acerto fechado':'acertos fechados'}${trc?', inclui troco':''}</small></div>`,
     `<div><span>Troco devolvido</span><b>${brl(trc)}</b><small>ainda com vendedores em campo: ${brl(trcCampo)}</small></div>`,`<div><span>Esperado pelos copos</span><b>${brl(esp)}</b><small>${int(cx.vend)} copos × ${brl(cfg.preco)}</small></div>`,`<div class="${difCls(dif)}"><span>Diferença</span><b>${difTxt(dif)}</b><small>${nd?nd+(nd===1?' vendedor':' vendedores')+' com diferença':'nenhum vendedor com diferença'}</small></div>`,
     `<div><span>Comissões pagas em dinheiro</span><b>${brl(pDin)}</b><small>saíram do caixa em espécie</small></div>`,`<div><span>Comissões via Pix a pagar</span><b>${brl(pPixPend)}</b><small>já pagas via Pix: ${brl(pPixOk)}</small></div>`,
     `<div><span>Dinheiro em espécie no caixa</span><b>${brl(cx.especie)}</b><small>dinheiro recebido, com o troco devolvido, menos comissões pagas em dinheiro</small></div>`,`<div class="tot"><span>Resultado das vendas no caixa</span><b>${brl(cx.liq)}</b><small>recebido menos troco e comissões</small></div>`].join('');
   const foc=document.activeElement;
   if(foc&&foc.closest&&foc.closest('#acB'))acDirty=true;
   else{acDirty=false;const r=acOpen&&row(acOpen);if(acOpen&&!r)acOpen=null;
-    $('acB').innerHTML=r?vpage(r):(camp.length?`<h4 style="margin:0 0 10px;font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--gray)">Aguardando acerto (${camp.length})</h4><div class="pend">${camp.map(r=>`<button type="button" data-abrir="${esc(r.id)}"><b>${esc(r.num)}</b>${esc(r.nome)}<small>${int(r.maos)} copos</small></button>`).join('')}</div>`:'')
-      +(fech.length?`<h4 style="margin:22px 0 10px;font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--gray)">Liberados (${fech.length})</h4><div class="pend">${fech.map(r=>`<button type="button" data-abrir="${esc(r.id)}"><b>${esc(r.num)}</b>${esc(r.nome)}<small style="color:${r.tem&&Math.abs(r.dif)>=0.005?'#B3261E':'#2E7D32'}">${r.tem?difTxt(r.dif):'Sem valores'}</small></button>`).join('')}</div>`:'');
+    $('acB').innerHTML=r?vpage(r):(camp.length?`<h4 style="margin:0 0 10px;font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--gray)">Aguardando acerto (${camp.length})</h4><div class="pend">${camp.map(r=>`<button type="button" data-abrir="${esc(r.id)}">${nm(r)}<small>${int(r.maos)} copos</small></button>`).join('')}</div>`:'')
+      +(fechT.length?`<h4 style="margin:22px 0 10px;font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--gray)">Liberados (${fechT.length})</h4><div class="pend">${fechT.map(r=>`<button type="button" data-abrir="${esc(r.id)}">${nm(r)}<small style="color:${r.tem&&Math.abs(r.dif)>=0.005?'#B3261E':'#2E7D32'}">${r.tem?difTxt(r.dif):'Sem valores'}</small></button>`).join('')}</div>`:'');
     if(r&&r.st==='campo')upRow(r.id);}
-  $('acEmpty').hidden=!!acOpen||camp.length>0||fech.length>0||!got.v;
+  $('acEmpty').hidden=!!acOpen||camp.length>0||fechT.length>0||!got.v;
   const pg=fech;
-  $('pgB').innerHTML=pg.map(r=>`<tr data-id="${esc(r.id)}" style="cursor:pointer" title="Abrir acerto do vendedor"><td class="col">${esc(r.num)}</td><td>${esc(r.nome)}<br><small>${esc(r.setor||'')}</small></td><td>${esc(cpfF(r.cpf))}</td><td class="pix">${esc(r.pix||'')}</td><td>${int(r.vend)}</td><td>${r.tem?brl(r.ent):'Não informado'}</td><td class="${r.tem?difCls(r.dif):''}">${r.tem?difTxt(r.dif):''}</td><td class="ok">${brl(r.rec)}</td><td>${r.pgForma==='dinheiro'?'<span class="pill pago">Pago em dinheiro</span>':r.st==='pago'?`<span class="pill pago">Pago via Pix</span> <button type="button" class="g" data-despagar="${esc(r.id)}"${ro?' disabled':''}>Desfazer</button>`:`<span class="pill acertado">Pix pendente</span> <button type="button" data-pagar="${esc(r.id)}"${ro?' disabled':''}>Marcar pago</button>`}</td></tr>`).join('');
+  $('pgB').innerHTML=pg.map(r=>`<tr data-id="${esc(r.id)}" style="cursor:pointer" title="Abrir acerto do vendedor"><td class="col">${esc(r.num)}</td><td>${esc(r.nome)}<br><small>${esc([r.par?`Dupla com ${r.parNum??''} · ${primeiro(r.parNome)}`:'',r.setor||''].filter(Boolean).join(' · '))}</small></td><td>${esc(cpfF(r.cpf))}</td><td class="pix">${esc(r.pix||'')}</td>${r.sub?`<td colspan="3"><small>Copos e valores na conta do colete ${esc(r.parNum??'')}</small></td>`:`<td>${int(r.vend)}</td><td>${r.tem?brl(r.ent):'Não informado'}</td><td class="${r.tem?difCls(r.dif):''}">${r.tem?difTxt(r.dif):''}</td>`}<td class="ok">${brl(r.rec)}</td><td>${r.pgForma==='dinheiro'?'<span class="pill pago">Pago em dinheiro</span>':r.st==='pago'?`<span class="pill pago">Pago via Pix</span> <button type="button" class="g" data-despagar="${esc(r.id)}"${ro?' disabled':''}>Desfazer</button>`:`<span class="pill acertado">Pix pendente</span> <button type="button" data-pagar="${esc(r.id)}"${ro?' disabled':''}>Marcar pago</button>`}</td></tr>`).join('');
   $('pg-v').textContent=int(pg.reduce((a,r)=>a+r.vend,0));$('pg-t').textContent=brl(pg.reduce((a,r)=>a+r.rec,0));
   $('pg-e').textContent=brl(ent);$('pg-d').textContent=difTxt(dif);$('pg-d').className=difCls(dif);
   $('pgEmpty').hidden=pg.length>0;$('pgT').hidden=!pg.length;
@@ -985,15 +1014,16 @@ async function fechar(id){
   const b=el.querySelector('[data-fechar]');
   if(Math.abs(df)>=0.005&&b.dataset.conf!==String(df)){b.dataset.conf=String(df);b.textContent='Liberar mesmo com diferença';say(`Colete ${r.num}: ${difLow(df)} entre o entregue (${brl(ent)}) e o total a entregar (${brl(esp)}: ${int(vend)} copos vendidos${(+r.troco||0)?' mais o troco':''}). Confira e clique de novo para liberar assim.`);return}
   acBusy=true;
-  if(await w(()=>db.doc(P()+'/vendedores/'+id).update({status:forma==='dinheiro'?'pago':'acertado',pgForma:forma,...(forma==='dinheiro'?{pagoEm:new Date().toISOString()}:{}),devolvidos:d,dinheiro:m.din,cartao:m.car,recPix:m.pix,acertoEm:new Date().toISOString()}),`Colete ${r.num} · ${r.nome}: vendeu ${int(vend)}, ${Math.abs(df)<0.005?'valor bate':difLow(df)}, comissão ${brl(vend*cfg.comissao)} ${forma==='dinheiro'?'paga em dinheiro':'a pagar via Pix'}`))delete draft[id];
+  const stx={status:forma==='dinheiro'?'pago':'acertado',pgForma:forma,...(forma==='dinheiro'?{pagoEm:new Date().toISOString()}:{}),acertoEm:new Date().toISOString()};
+  if(await w(async()=>{await db.doc(P()+'/vendedores/'+id).update({...stx,devolvidos:d,dinheiro:m.din,cartao:m.car,recPix:m.pix});if(r.par)await db.doc(P()+'/vendedores/'+r.par).update(stx)},`Colete ${r.num} · ${r.nome}${r.par?' e '+primeiro(r.parNome):''}: vendeu ${int(vend)}, ${Math.abs(df)<0.005?'valor bate':difLow(df)}, comissão ${brl(vend*cfg.comissao)}${r.par?' (metade para cada)':''} ${forma==='dinheiro'?'paga em dinheiro':'a pagar via Pix'}`))delete draft[id];
   acBusy=false;document.activeElement?.blur?.();acDirty=false;renderAcerto();
 }
 function planilha(soPend){
   const L=rows.filter(r=>r.st!=='campo'&&(!soPend||(r.st==='acertado'&&r.pgForma!=='dinheiro')));
-  const h=['Colete','Nome','CPF','Chave Pix','Telefone','Setor','Retirado','Devolvidos','Vendidos','Vendas (R$)','Troco (R$)','Dinheiro (R$)','Cartão (R$)','Pix recebido (R$)','Entregue (R$)','Diferença (R$)','Comissão (R$)','Forma de pagamento','Status'];
+  const h=['Colete','Nome','CPF','Chave Pix','Telefone','Setor','Dupla','Retirado','Devolvidos','Vendidos','Vendas (R$)','Troco (R$)','Dinheiro (R$)','Cartão (R$)','Pix recebido (R$)','Entregue (R$)','Diferença (R$)','Comissão (R$)','Forma de pagamento','Status'];
   const S=k=>br2(L.reduce((a,r)=>a+(+r[k]||0),0));
-  const t=[opLabel(cfg)+' · Fechamento e pagamento dos vendedores',h.join('\t'),...L.map(r=>[r.num,r.nome,cpfF(r.cpf),r.pix||'',telF(r.tel),r.setor||'',r.s,r.d,r.vend,br2(r.esp),br2(r.trc),br2(r.dinheiro),br2(r.cartao),br2(r.recPix),br2(r.ent),r.tem?br2(r.dif):'',br2(r.rec),r.pgForma==='dinheiro'?'Dinheiro':'Pix',STL[r.st]].join('\t')),
-    ['','Total','','','','','','',L.reduce((a,r)=>a+r.vend,0),S('esp'),S('trc'),S('dinheiro'),S('cartao'),S('recPix'),S('ent'),br2(L.reduce((a,r)=>a+r.dif,0)),S('rec'),'',''].join('\t')].join('\n');
+  const t=[opLabel(cfg)+' · Fechamento e pagamento dos vendedores',h.join('\t'),...L.map(r=>[r.num,r.nome,cpfF(r.cpf),r.pix||'',telF(r.tel),r.setor||'',r.par?`${r.parNum??''} · ${r.parNome}${r.sub?' (copos na conta do parceiro)':' (conta da dupla)'}`:'',r.s,r.d,r.vend,br2(r.esp),br2(r.trc),br2(r.dinheiro),br2(r.cartao),br2(r.recPix),br2(r.ent),r.tem?br2(r.dif):'',br2(r.rec),r.pgForma==='dinheiro'?'Dinheiro':'Pix',STL[r.st]].join('\t')),
+    ['','Total','','','','','','','',L.reduce((a,r)=>a+r.vend,0),S('esp'),S('trc'),S('dinheiro'),S('cartao'),S('recPix'),S('ent'),br2(L.reduce((a,r)=>a+r.dif,0)),S('rec'),'',''].join('\t')].join('\n');
   return {t,n:L.length};
 }
 async function copiar(soPend){const {t,n}=planilha(soPend);if(!n){toast('Nenhum acerto para copiar.');return}
@@ -1002,29 +1032,31 @@ async function copiar(soPend){const {t,n}=planilha(soPend);if(!n){toast('Nenhum 
 /* ---------- vendedor ---------- */
 function row(id){return rows.find(r=>r.id===id)}
 let delArm=false,histArm=null;
-function openDlg(id){openId=id;const r=row(id);if(!r)return;$('d-col').value=r.num??'';$('d-cpf').value=cpfF(r.cpf);$('d-nome').value=r.nome||'';$('d-tel').value=telF(r.tel);fillSetor($('d-setor'),r.setor||'');$('d-pix').value=r.pix||'';$('d-troco').value=(+r.troco||0)?String(r.troco).replace('.',','):'';$('d-msg').textContent='';$('d-n').value='';delArm=false;$('d-del').textContent='Excluir vendedor';renderDlg();$('dlg').showModal();if(r.st==='campo')setTimeout(()=>$('d-n').focus(),30)}
+function openDlg(id){openId=id;const r=row(id);if(!r)return;$('d-col').value=r.num??'';$('d-cpf').value=cpfF(r.cpf);$('d-nome').value=r.nome||'';$('d-tel').value=telF(r.tel);fillSetor($('d-setor'),r.setor||'');$('d-pix').value=r.pix||'';$('d-troco').value=(+r.trocoProprio||0)?String(r.trocoProprio).replace('.',','):'';$('d-msg').textContent='';$('d-n').value='';delArm=false;$('d-del').textContent='Excluir vendedor';renderDlg();$('dlg').showModal();if(r.st==='campo')setTimeout(()=>$('d-n').focus(),30)}
 function renderDlg(){
   const r=row(openId);if(!r){$('dlg').close();openId=null;return}
+  const t=row(r.tit||r.id)||r,pr=r.par?row(r.par):null;
   $('d-title').textContent=`Colete ${r.num} · ${r.nome}`;
-  $('d-acesso').innerHTML=r.num?(r.codigo?`Acesso ao acerto pelo celular: colete <b>${esc(r.num)}</b> · código <b>${esc(r.codigo)}</b> <button type="button" class="g" id="d-cod" style="margin-left:8px;padding:4px 8px;font-size:11px">Gerar novo código</button>`:`Sem código de acesso ao acerto. <button type="button" class="g" id="d-cod" style="margin-left:8px;padding:4px 8px;font-size:11px">Gerar código</button>`):'';
-  {const wa=[r.codigo?waBtn(r.tel,msgAcesso(r),'Enviar acesso por WhatsApp'):'',waBtn(r.tel,'','Abrir conversa')].filter(Boolean).join(' ');if(wa)$('d-acesso').insertAdjacentHTML('beforeend',`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${wa}</div>`);if(!$('d-acesso').innerHTML)$('d-acesso').hidden=true;else $('d-acesso').hidden=false}
-  $('d-s').textContent=int(r.s);$('d-d').textContent=int(r.d);
-  const f=r.st!=='campo';
-  $('d-m').textContent=int(f?r.vend:r.maos);$('d-ml').textContent=f?'Vendidos':'Em mãos';
-  $('d-r').textContent=brl(f?r.rec:r.maos*cfg.comissao);
+  renderDup(r,t,pr);
+  $('d-acesso').innerHTML=r.sub?(t.codigo?`Em dupla: o acerto pelo celular é feito com o colete <b>${esc(t.num)}</b> · código <b>${esc(t.codigo)}</b>, de ${esc(primeiro(t.nome))}.`:`Em dupla: o acerto pelo celular é feito com o colete ${esc(t.num)}, de ${esc(primeiro(t.nome))}.`):r.num?(r.codigo?`Acesso ao acerto pelo celular: colete <b>${esc(r.num)}</b> · código <b>${esc(r.codigo)}</b> <button type="button" class="g" id="d-cod" style="margin-left:8px;padding:4px 8px;font-size:11px">Gerar novo código</button>`:`Sem código de acesso ao acerto. <button type="button" class="g" id="d-cod" style="margin-left:8px;padding:4px 8px;font-size:11px">Gerar código</button>`):'';
+  {const ac=r.sub?(t.codigo?{...t,nome:r.nome}:null):(r.codigo?r:null);const wa=[ac?waBtn(r.tel,msgAcesso(ac),'Enviar acesso por WhatsApp'):'',waBtn(r.tel,'','Abrir conversa')].filter(Boolean).join(' ');if(wa)$('d-acesso').insertAdjacentHTML('beforeend',`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${wa}</div>`);if(!$('d-acesso').innerHTML)$('d-acesso').hidden=true;else $('d-acesso').hidden=false}
+  $('d-s').textContent=int(t.s);$('d-d').textContent=int(t.d);
+  const f=t.st!=='campo';
+  $('d-m').textContent=int(f?t.vend:t.maos);$('d-ml').textContent=(f?'Vendidos':'Em mãos')+(pr?' (dupla)':'');
+  $('d-r').textContent=brl(f?r.rec:t.maos*cfg.comissao/(pr?2:1));
   $('d-movBox').hidden=f;
   const b=$('d-acBtns');
   if(r.st==='campo'){
-    $('d-acNote').textContent=r.s?`Em mãos: ${int(r.maos)} copos. A devolução é contada no final do show, na aba Acerto final.`:'Sem retirada ainda.';
-    b.innerHTML=r.s?'<button type="button" class="g" data-a="ir">Abrir acerto final</button>':'';
+    $('d-acNote').textContent=t.s?`Em mãos${pr?' da dupla':''}: ${int(t.maos)} copos. A devolução é contada no final do show, na aba Acerto final.`:'Sem retirada ainda.';
+    b.innerHTML=t.s?'<button type="button" class="g" data-a="ir">Abrir acerto final</button>':'';
   }else if(r.st==='acertado'){
-    $('d-acNote').textContent=`Vendeu ${int(r.vend)} copos (${brl(r.esp)}). ${r.tem?`Entregou ${brl(r.ent)}: dinheiro ${brl(r.dinheiro)}, cartão ${brl(r.cartao)}, Pix ${brl(r.recPix)}. ${Math.abs(r.dif)<0.005?'Valor bate.':difTxt(r.dif)+'.'} `:''}Comissão a pagar: ${brl(r.rec)}.`;
+    $('d-acNote').textContent=pr?`A dupla vendeu ${int(t.vend)} copos. Comissão de ${primeiro(r.nome)}: ${brl(r.rec)} (metade da dupla).`:`Vendeu ${int(r.vend)} copos (${brl(r.esp)}). ${r.tem?`Entregou ${brl(r.ent)}: dinheiro ${brl(r.dinheiro)}, cartão ${brl(r.cartao)}, Pix ${brl(r.recPix)}. ${Math.abs(r.dif)<0.005?'Valor bate.':difTxt(r.dif)+'.'} `:''}Comissão a pagar: ${brl(r.rec)}.`;
     b.innerHTML='<button type="button" data-a="pagar">Marcar como pago</button><button type="button" class="g" data-a="reabrir">Reabrir</button>';
   }else{
-    $('d-acNote').textContent=`Pago ${brl(r.rec)} por ${int(r.vend)} copos vendidos${r.pagoEm?' em '+when(r.pagoEm):''}.`;
+    $('d-acNote').textContent=`Pago ${brl(r.rec)} por ${int(pr?t.vend:r.vend)} copos vendidos${pr?' pela dupla (metade da comissão)':''}${r.pagoEm?' em '+when(r.pagoEm):''}.`;
     b.innerHTML='<button type="button" class="g" data-a="reabrir">Reabrir</button>';
   }
-  $('d-hist').innerHTML=(f?`<li><span><b>Devolução final</b> de ${int(r.devolvidos||0)} copos <small>${esc(when(r.acertoEm))}</small></span></li>`:'')+(r.h.length?r.h.map(m=>`<li><span><b>${m.tipo==='saida'?'Retirada ou reposição':'Devolução'}</b> de ${int(m.qtd)} copos <small>${esc(when(m.em))}</small></span>${f?'':`<button type="button" class="g" data-del="${esc(m.id)}">Excluir</button>`}</li>`).join(''):'<li><span class="note">Nenhum movimento.</span></li>');
+  $('d-hist').innerHTML=(f?`<li><span><b>Devolução final</b> de ${int(t.devolvidos||0)} copos <small>${esc(when(t.acertoEm))}</small></span></li>`:'')+(t.h.length?t.h.map(m=>`<li><span><b>${m.tipo==='saida'?'Retirada ou reposição':'Devolução'}</b> de ${int(m.qtd)} copos <small>${esc(when(m.em))}</small></span>${f?'':`<button type="button" class="g" data-del="${esc(m.id)}">Excluir</button>`}</li>`).join(''):'<li><span class="note">Nenhum movimento.</span></li>');
   b.querySelectorAll('button').forEach(x=>x.disabled=ro);
 }
 
@@ -1035,7 +1067,7 @@ async function w(fn,ok){
   catch(e){if(e&&e.code==='invalid_argument'){ro=true;status('Somente leitura',true);toast('Você não tem permissão para alterar.')}else if(e&&e.code==='quota_exceeded')toast('Banco cheio: '+(e.message||''));else toast('Não foi possível salvar. Tente de novo.');return false}
 }
 function mov(id,tipo,qtd,msgEl){
-  const r=row(id);msgEl.textContent='';
+  if(id)id=TIT(id);const r=row(id);msgEl.textContent='';
   if(!r){msgEl.textContent='Informe um colete cadastrado.';return false}
   qtd=Math.floor(num(qtd));
   if(qtd<=0){msgEl.textContent='Informe a quantidade de copos.';return false}
@@ -1043,11 +1075,12 @@ function mov(id,tipo,qtd,msgEl){
   if(tipo==='saida'&&qtd>T.est){msgEl.textContent=`Só há ${int(T.est)} copos no estoque.`;return false}
   if(tipo==='devolucao'&&qtd>r.maos){msgEl.textContent=`${r.nome} tem só ${int(r.maos)} copos em mãos.`;return false}
   const label=tipo==='saida'?(r.ns?'Reposição':'Retirada'):'Devolução';
-  w(()=>db.collection(P()+'/movimentos').add({v:id,tipo,qtd,em:new Date().toISOString()}),`${label} de ${int(qtd)} copos · ${r.nome}`);
+  w(()=>db.collection(P()+'/movimentos').add({v:id,tipo,qtd,em:new Date().toISOString()}),`${label} de ${int(qtd)} copos · ${r.nome}${r.par?' e '+primeiro(r.parNome)+' (dupla)':''}`);
   return true;
 }
 function setSt(id,st){const r=row(id);const d={status:st};if(st==='pago')d.pagoEm=new Date().toISOString();
-  return w(()=>db.doc(P()+'/vendedores/'+id).update(d),`${r.nome}: ${STL[st]}`)}
+  const ids=st==='campo'&&r.par?[r.tit,r.par===r.tit?id:r.par]:[id];
+  return w(async()=>{for(const x of ids)await db.doc(P()+'/vendedores/'+x).update(d)},`${r.nome}${ids.length>1?' e '+primeiro(r.parNome):''}: ${st==='campo'?'acerto reaberto':STL[st]}`)}
 function checkV(col,nome,cpf,tel,setor,pix,selfId){
   if(!(col>0))return 'Informe o número do colete.';
   const c=rows.find(r=>+r.num===col&&r.id!==selfId);if(c)return `O colete ${col} já está com ${c.nome}.`;
@@ -1061,10 +1094,32 @@ function checkV(col,nome,cpf,tel,setor,pix,selfId){
   return '';
 }
 let ciBusy=false;
+/* ---------- duplas ---------- */
+const livres=selfId=>rows.filter(x=>x.num&&x.id!==selfId&&!x.par&&x.st==='campo').sort((a,b)=>a.num-b.num);
+function fillDupla(sel,selfId,cur){const L=livres(selfId),pr=cur&&row(cur);
+  const h='<option value="">Sozinho</option>'+(pr?`<option value="${esc(pr.id)}">Em dupla com ${esc(vRot(pr))}</option>`:'')+L.map(x=>`<option value="${esc(x.id)}">Em dupla com ${esc(vRot(x))}</option>`).join('');
+  if(sel.dataset.h!==h){sel.dataset.h=h;sel.innerHTML=h}sel.value=cur||''}
+function renderDup(r,t,pr){const bloq=r.st!=='campo'||t.st!=='campo';
+  fillDupla($('d-dupla'),r.id,r.par||'');$('d-dupla').disabled=bloq||ro;$('d-dupSave').disabled=bloq||ro;
+  $('d-dupNote').textContent=bloq?'O acerto já foi fechado. Reabra o acerto para mudar a dupla.':pr?`Em dupla com ${vRot(pr)}. Retirada, reposições e acerto ficam na conta do colete ${t.num} (${primeiro(t.nome)}). A comissão é dividida meio a meio, cada um no seu Pix.`:'Trabalha sozinho. Escolha o parceiro para juntar os copos e o acerto numa conta só.'}
+/* o titular fica com os movimentos e o troco dos dois */
+async function parear(titId,outId){const tv=V.find(x=>x.id===titId),ov=V.find(x=>x.id===outId);if(!tv||!ov)throw new Error('vendedor');
+  await db.doc(P()+'/vendedores/'+titId).update({dupla:outId,dTit:titId,troco:Math.round(((+tv.troco||0)+(+ov.troco||0))*100)/100});
+  await db.doc(P()+'/vendedores/'+outId).update({dupla:titId,dTit:titId,troco:0});
+  for(const m of M.filter(m=>m.v===outId))await db.doc(P()+'/movimentos/'+m.id).update({v:titId})}
+async function desfazer(id){const r=row(id);if(!r||!r.par)return;
+  await db.doc(P()+'/vendedores/'+r.par).update({dupla:null,dTit:null});await db.doc(P()+'/vendedores/'+id).update({dupla:null,dTit:null})}
+$('d-dupSave').onclick=async()=>{const r=row(openId);if(!r)return;const novo=$('d-dupla').value,cur=r.par||'';
+  if(novo===cur){toast(novo?'A dupla já está assim.':'Já trabalha sozinho.');return}
+  const o=novo&&row(novo);if(novo&&(!o||o.par||o.st!=='campo')){toast('Esse vendedor não está disponível para dupla.');return}
+  const tit=o?((r.s>o.s||(r.s===o.s&&(+r.num||1e9)<=(+o.num||1e9)))?r.id:o.id):null;
+  $('d-dupSave').disabled=true;
+  await w(async()=>{if(cur)await desfazer(r.id);if(o)await parear(tit,tit===r.id?o.id:r.id)},
+    o?`Dupla formada: ${vRot(r)} e ${vRot(o)}. Conta de copos no colete ${row(tit).num}.`:`Dupla desfeita. Os copos já lançados ficam no colete ${row(r.tit).num}.`);
+  $('d-dupSave').disabled=false};
 /* ---------- WhatsApp ---------- */
 const WA_ICO='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
 const LINK_VEND=()=>{try{if(/^https?:$/.test(location.protocol))return new URL('vendedor.html',location.href).href.split(/[?#]/)[0]}catch{}return 'https://flashz.com.br/copos/vendedor.html'};
-const primeiro=n=>String(n||'').trim().split(/\s+/)[0]||'';
 const showTxt=()=>[cfg.nome,cfg.local,cfg.cidade].filter(Boolean).join(' · ')+(cfg.data?', dia '+dataF(cfg.data):'');
 function msgConf(v){return [
   `Olá, ${primeiro(v.nome)}! Aqui é da equipe de venda de copos da FlashZ e EJ Online.`,
@@ -1113,16 +1168,19 @@ async function checkin(){
   const col=parseInt($('c-col').value,10),nome=$('c-nome').value.trim().replace(/\s+/g,' '),cpf=$('c-cpf').value,ret=Math.floor(num($('c-ret').value));
   const tel=$('c-tel').value,setor=$('c-setor').value.trim().replace(/\s+/g,' '),pix=$('c-pix').value.trim();
   const escId=ciEsc;const m=$('c-msg');m.textContent=checkV(col,nome,cpf,tel,setor,pix,escId||undefined);if(m.textContent)return;
+  const parId=$('c-dupla').value,pr=parId&&row(parId);if(parId&&(!pr||pr.par||pr.st!=='campo')){m.textContent='O parceiro escolhido não está disponível para dupla. Escolha outro.';return}
   if(ret<0||ret>T.est){m.textContent=`Retirada inválida: há ${int(T.est)} copos no estoque.`;return}
   const troco=$('c-troco').value.trim()===''?0:money($('c-troco').value);if(isNaN(troco)){m.textContent='Troco inválido. Use só números, ex.: 100 ou 150,50.';return}
   if(!db||ro){toast('Sem permissão para salvar.');return}
   ciBusy=true;$('c-add').disabled=true;
   try{
-    const dados={num:col,nome:nome.slice(0,80),cpf:cpfD(cpf),tel:telD(tel),pix:pix.slice(0,80),setor:setor.slice(0,60),troco,codigo:novoCod(),status:'campo',presenca:'presente',presenteEm:new Date().toISOString()};
+    const dados={num:col,nome:nome.slice(0,80),cpf:cpfD(cpf),tel:telD(tel),pix:pix.slice(0,80),setor:setor.slice(0,60),troco:pr?0:troco,codigo:novoCod(),status:'campo',presenca:'presente',presenteEm:new Date().toISOString(),...(pr?{dupla:pr.id,dTit:pr.id}:{dupla:null,dTit:null})};
     let ref;if(escId){await db.doc(P()+'/vendedores/'+escId).update(dados);ref={id:escId}}else ref=await db.collection(P()+'/vendedores').add({...dados,criado:new Date().toISOString()});
-    if(ret>0)await db.collection(P()+'/movimentos').add({v:ref.id,tipo:'saida',qtd:ret,em:new Date().toISOString()});
-    toast(`Colete ${col} · ${nome} ${escId?'presente':'cadastrado'}${ret>0?` com ${int(ret)} copos`:''}${troco?` e ${brl(troco)} de troco`:''}. Código de acesso: ${dados.codigo}`);limpaEsc();
-    for(const i of['c-col','c-nome','c-cpf','c-tel','c-pix','c-setor','c-ret','c-troco'])$(i).value='';
+    /* em dupla: quem já estava presente é o titular; a retirada e o troco vão para a conta dele */
+    if(pr)await db.doc(P()+'/vendedores/'+pr.id).update({dupla:ref.id,dTit:pr.id,troco:Math.round(((+pr.trocoProprio||0)+troco)*100)/100});
+    if(ret>0)await db.collection(P()+'/movimentos').add({v:pr?pr.id:ref.id,tipo:'saida',qtd:ret,em:new Date().toISOString()});
+    toast(`Colete ${col} · ${nome} ${escId?'presente':'cadastrado'}${pr?`, em dupla com ${vRot(pr)}`:''}${ret>0?` com ${int(ret)} copos`:''}${troco?` e ${brl(troco)} de troco`:''}. Código de acesso: ${pr?`use o do colete ${pr.num}`:dados.codigo}`);limpaEsc();
+    for(const i of['c-col','c-nome','c-cpf','c-tel','c-pix','c-setor','c-ret','c-troco','c-dupla'])$(i).value='';
     $('c-busca').focus();
   }catch(e){await w(()=>Promise.reject(e))}
   ciBusy=false;$('c-add').disabled=false;
@@ -1193,7 +1251,7 @@ $('exp-esc').onclick=()=>{
   if(!L.length){toast('Nenhum vendedor cadastrado nesta operação.');return}
   const sit={presente:'Presente',ausente:'Ausente',aguardando:'Aguardando'};
   const c=x=>{x=String(x??'');return /[";\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
-  const linhas=[['Nome','CPF','Telefone','Pix','Setor','Colete','Situação'],...L.map(v=>[v.nome,v.cpf?cpfF(v.cpf):'',v.tel?telF(v.tel):'',v.pix||'',v.setor||'',v.num||'',sit[PRES(v)]])];
+  const linhas=[['Nome','CPF','Telefone','Pix','Setor','Colete','Situação','Dupla'],...L.map(v=>[v.nome,v.cpf?cpfF(v.cpf):'',v.tel?telF(v.tel):'',v.pix||'',v.setor||'',v.num||'',sit[PRES(v)],DUPM[v.id]?vRot(V.find(x=>x.id===DUPM[v.id].par)):''])];
   const b=new Blob(['\ufeff'+linhas.map(r=>r.map(c).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`vendedores-${opId}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   toast(L.length===1?"1 vendedor exportado.":`${L.length} vendedores exportados.`)};
@@ -1207,7 +1265,7 @@ $('tb').onkeydown=e=>{if(e.key==='Enter'){const tr=e.target.closest('tr');if(tr)
 $('d-close').onclick=()=>$('dlg').close();
 $('dlg').addEventListener('close',()=>{openId=null});
 $('d-saida').onclick=()=>{if(mov(openId,'saida',$('d-n').value,$('d-msg')))$('d-n').value=''};
-$('d-acBtns').onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(a==='ir'){acOpen=openId;$('dlg').close();location.hash=opId+'-acerto';return}setSt(openId,a==='pagar'?'pago':'campo')};
+$('d-acBtns').onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(a==='ir'){acOpen=TIT(openId);$('dlg').close();location.hash=opId+'-acerto';return}setSt(openId,a==='pagar'?'pago':'campo')};
 $('d-hist').onclick=e=>{const id=e.target.dataset.del;if(!id)return;
   if(histArm!==id){histArm=id;e.target.textContent='Confirmar';return}
   histArm=null;w(()=>db.doc(P()+'/movimentos/'+id).delete(),'Movimento excluído')};
@@ -1216,7 +1274,7 @@ $('d-saveInfo').onclick=()=>{const n=$('d-nome').value.trim().replace(/\s+/g,' '
   const e=checkV(col,n,cpf,tel,setor,pix,openId);if(e){toast(e);return}
   const troco=$('d-troco').value.trim()===''?0:money($('d-troco').value);if(isNaN(troco)){toast('Troco inválido. Use só números, ex.: 100 ou 150,50.');return}
   w(()=>db.doc(P()+'/vendedores/'+openId).update({num:col,nome:n.slice(0,80),cpf:cpfD(cpf),tel:telD(tel),pix:pix.slice(0,80),setor:setor.slice(0,60),troco}),'Dados salvos')};
-$('d-del').onclick=()=>{const r=row(openId);if(!r)return;if(r.h.length){toast('Exclua os movimentos antes de excluir o vendedor.');return}
+$('d-del').onclick=()=>{const r=row(openId);if(!r)return;if(r.par){toast('Desfaça a dupla antes de excluir o vendedor.');return}if(r.h.length){toast('Exclua os movimentos antes de excluir o vendedor.');return}
   if(!delArm){delArm=true;$('d-del').textContent='Confirmar exclusão';return}
   delArm=false;const id=openId;$('dlg').close();w(()=>db.doc(P()+'/vendedores/'+id).delete(),'Vendedor excluído')};
 $('copy').onclick=async()=>{
@@ -1239,9 +1297,9 @@ $('acB').onclick=e=>{const t=e.target.closest('button');if(!t)return;const D=t.d
   else if(D.pagar)setSt(D.pagar,'pago');else if(D.despagar)setSt(D.despagar,'acertado');else if(D.reabrir)setSt(D.reabrir,'campo')};
 let aSel=0;
 function buscaAc(){const q=$('a-q').value.trim().toLowerCase(),box=$('a-res');if(!q){box.hidden=true;return []}
-  const n=q.replace(/\D/g,''),L=rows.filter(r=>r.s>0||r.st!=='campo').map(r=>({r,sc:String(r.num)===q?0:(n&&String(r.num).startsWith(n)&&n===q)?1:String(r.nome).toLowerCase().startsWith(q)?2:String(r.nome).toLowerCase().includes(q)?3:9})).filter(x=>x.sc<9).sort((a,b)=>a.sc-b.sc||a.r.num-b.r.num).slice(0,8).map(x=>x.r);
+  const n=q.replace(/\D/g,''),L=rows.filter(r=>r.s>0||r.st!=='campo'||(r.sub&&row(r.tit)?.s>0)).map(r=>({r,sc:String(r.num)===q?0:(n&&String(r.num).startsWith(n)&&n===q)?1:String(r.nome).toLowerCase().startsWith(q)?2:String(r.nome).toLowerCase().includes(q)?3:9})).filter(x=>x.sc<9).sort((a,b)=>a.sc-b.sc||a.r.num-b.r.num).slice(0,8).map(x=>x.r);
   aSel=Math.min(aSel,Math.max(0,L.length-1));
-  box.innerHTML=L.length?L.map((r,i)=>`<button type="button" class="${i===aSel?'on':''}" data-abrir="${esc(r.id)}"><b>${esc(r.num)}</b>${esc(r.nome)}<small>${r.st==='campo'?int(r.maos)+' copos em mãos':r.st==='pago'?'Pago':'Liberado'}</small></button>`).join(''):'<button type="button" disabled>Nenhum vendedor encontrado</button>';
+  box.innerHTML=L.length?L.map((r,i)=>`<button type="button" class="${i===aSel?'on':''}" data-abrir="${esc(r.id)}"><b>${esc(r.num)}</b>${esc(r.nome)}<small>${r.sub?'em dupla com '+esc(r.parNum??''):r.st==='campo'?int(r.maos)+' copos em mãos':r.st==='pago'?'Pago':'Liberado'}</small></button>`).join(''):'<button type="button" disabled>Nenhum vendedor encontrado</button>';
   box.hidden=false;return L}
 $('a-q').addEventListener('input',()=>{aSel=0;buscaAc()});
 $('a-q').addEventListener('keydown',e=>{const L=buscaAc();if(e.key==='ArrowDown'){aSel=Math.min(aSel+1,L.length-1);buscaAc();e.preventDefault()}else if(e.key==='ArrowUp'){aSel=Math.max(0,aSel-1);buscaAc();e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();if(L[aSel])abrirAc(L[aSel].id)}else if(e.key==='Escape'){$('a-res').hidden=true}});
