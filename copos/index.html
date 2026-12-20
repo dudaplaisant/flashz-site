@@ -452,13 +452,20 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
 
     <h2>Escalados e presença</h2>
     <div class="esc-res" id="escRes"></div>
-    <div class="row" style="margin:0 0 12px"><button type="button" class="g" id="imp-abrir">Importar lista de escalados</button><button type="button" class="g" id="exp-esc">Exportar para Excel</button><label style="flex:1;min-width:200px;max-width:360px"><input id="esc-q" type="search" placeholder="Filtrar por nome ou CPF" aria-label="Filtrar escalados" data-keep></label>
+    <div class="row" style="margin:0 0 12px"><button type="button" class="g" id="imp-abrir">Importar lista de escalados</button><button type="button" class="g" id="dist-abrir">Distribuir por setor</button><button type="button" class="g" id="exp-esc">Exportar para Excel</button><label style="flex:1;min-width:200px;max-width:360px"><input id="esc-q" type="search" placeholder="Filtrar por nome ou CPF" aria-label="Filtrar escalados" data-keep></label>
       <select id="esc-f" aria-label="Situação" style="max-width:200px" data-keep><option value="">Todos</option><option value="aguardando">Aguardando</option><option value="presente">Presentes</option><option value="ausente">Ausentes</option></select></div>
     <div class="imp" id="imp" hidden>
       <p class="note" style="margin:0">Cole a lista copiada do Excel ou do Google Sheets, uma pessoa por linha. Colunas aceitas: nome, CPF, telefone, chave Pix e setor. Pode incluir a linha de títulos. Colete e presença são preenchidos no dia.</p>
       <textarea id="imp-t" placeholder="Nome&#9;CPF&#9;Telefone&#9;Pix" data-keep></textarea>
       <div id="imp-prev"></div>
       <div class="row"><button type="button" id="imp-ok" disabled>Importar</button><button type="button" class="g" id="imp-fechar">Cancelar</button><span class="msg" id="imp-msg"></span></div>
+    </div>
+    <div class="imp" id="dist" hidden>
+      <p class="note" style="margin:0">Cole a divisão, uma pessoa por linha: nome e setor separados por tabulação (copiado do Excel). Também aceita o nome do setor sozinho numa linha, seguido das pessoas daquele setor. Os nomes são localizados entre os vendedores já cadastrados.</p>
+      <textarea id="dist-t" placeholder="Nome&#9;Setor" data-keep></textarea>
+      <label class="chk" style="display:flex;gap:8px;align-items:center;font:14px var(--body);text-transform:none;letter-spacing:0"><input type="checkbox" id="dist-set" checked style="width:auto;min-height:0">Usar estes setores como a lista de postos em Premissas (o mínimo de cada setor vira o número de pessoas da divisão)</label>
+      <div id="dist-prev"></div>
+      <div class="row"><button type="button" id="dist-ok" disabled>Aplicar</button><button type="button" class="g" id="dist-fechar">Cancelar</button><span class="msg" id="dist-msg"></span></div>
     </div>
     <div class="scroll"><table class="stack esc" id="escT"><thead><tr><th>Vendedor</th><th>Telefone</th><th>Situação</th><th></th></tr></thead><tbody id="escB"></tbody></table></div>
     <p class="empty" id="escEmpty" hidden>Nenhum escalado importado. Use Importar lista de escalados, ou cadastre direto na chegada.</p>
@@ -887,6 +894,37 @@ async function doImp(){const ok=impRows.filter(r=>!r.er.length);if(!ok.length||!
   try{for(const r of ok){await db.collection(P()+'/vendedores').add({nome:r.nome,cpf:cpfD(r.cpf),tel:telD(r.tel),pix:r.pix.slice(0,80),setor:r.setor,escalado:true,presenca:'aguardando',status:'campo',criado:new Date().toISOString()});n++}
     toast(`${n} escalados importados`);$('imp-t').value='';prevImp();$('imp').hidden=true;$('imp-msg').textContent=''}
   catch(e){$('imp-msg').textContent=`Parou depois de ${n}. Tente de novo: os já importados aparecem como CPF já cadastrado.`;$('imp-ok').disabled=false}}
+/* ---------- distribuição por setor ---------- */
+const nNome=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();
+const LIGA=new Set(['de','da','do','dos','das','e']);
+const tks=x=>nNome(x).split(' ').filter(t=>t&&!LIGA.has(t));
+function achaV(nome){const n=nNome(nome),t=tks(nome);if(!t.length)return {c:[]};
+  let c=V.filter(v=>nNome(v.nome)===n);if(c.length)return {v:c.length===1?c[0]:null,c};
+  c=V.filter(v=>{const vt=new Set(tks(v.nome));return t.every(x=>vt.has(x))});if(c.length)return {v:c.length===1?c[0]:null,c};
+  c=V.filter(v=>{const vt=tks(v.nome);return vt[0]===t[0]&&vt.includes(t[t.length-1])});return {v:c.length===1?c[0]:null,c}}
+let distRows=[],distSet=[];
+function parseDist(txt){const out=[],ord=[];let cur='';
+  for(let l of txt.split(/\r?\n/)){l=l.replace(/\s+$/,'');if(!l.trim())continue;
+    const c=l.split(/\t|;/).map(x=>x.trim()).filter(Boolean);
+    if(c.length>=2){if(/^nome$/i.test(c[0])&&/^setor$/i.test(c[1]))continue;out.push({nome:c[0],setor:c[1].slice(0,60)})}
+    else{const x=c[0].replace(/^[•\-*\d.)\s]+/,'').trim();if(!x)continue;
+      if(cur&&/[a-zà-ú]/i.test(x)&&x.split(/\s+/).length>=2&&!/[—:]|\bduplas?\b|\bvendedores\b/i.test(x)&&x!==x.toUpperCase())out.push({nome:x,setor:cur});
+      else cur=x.replace(/\s*[—:-]\s*\d+\s*(duplas?|vendedor(es)?|pessoas?)?\s*$/i,'').replace(/:$/,'').trim().slice(0,60)}}
+  for(const r of out){if(!ord.includes(r.setor))ord.push(r.setor);const a=achaV(r.nome);r.v=a.v;r.c=a.c}
+  return {rows:out,ord}}
+function prevDist(){const {rows:R,ord}=parseDist($('dist-t').value);distRows=R;distSet=ord;
+  const ok=R.filter(r=>r.v),bad=R.filter(r=>!r.v),dupl=ok.filter((r,i)=>ok.findIndex(x=>x.v.id===r.v.id)!==i);
+  const fora=V.filter(v=>!ok.some(r=>r.v.id===v.id)&&(v.escalado||v.num));
+  $('dist-prev').innerHTML=R.length?`<p class="note" style="margin:0 0 6px"><b>${ok.length}</b> de ${R.length} nomes localizados em <b>${ord.length}</b> setores${bad.length?`, <span class="err">${bad.length} não localizados (ficam de fora)</span>`:''}${dupl.length?`, <span class="err">${dupl.length} repetidos</span>`:''}.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Setor</th><th>Nome na divisão</th><th>Vendedor no sistema</th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r.setor)}</td><td>${esc(r.nome)}</td><td class="${r.v?'':'err'}">${r.v?esc(r.v.nome)+(r.v.num?' · colete '+esc(r.v.num):'')+(r.v.setor===r.setor?' <small>(já está)</small>':''):r.c.length?'Mais de um: '+esc(r.c.map(x=>x.nome).join(', ')):'Não encontrado'}</td></tr>`).join('')}</tbody></table></div>
+    ${fora.length?`<p class="note" style="margin:8px 0 0">Cadastrados que não estão na divisão (${fora.length}), o setor deles não muda: ${esc(fora.map(v=>v.nome).join(', '))}.</p>`:''}`:'';
+  $('dist-ok').disabled=!ok.length||ro;$('dist-ok').textContent=ok.length?`Aplicar setores a ${ok.length} ${ok.length===1?'vendedor':'vendedores'}`:'Aplicar'}
+async function doDist(){const ok=distRows.filter(r=>r.v);if(!ok.length||!db||ro)return;$('dist-ok').disabled=true;$('dist-msg').textContent='Aplicando…';let n=0;
+  try{if($('dist-set').checked&&DONO()){const cnt={};for(const r of ok)cnt[r.setor]=(cnt[r.setor]||0)+1;
+      await db.doc(P()).update({setores:distSet.map(x=>({nome:x,min:/reserva/i.test(x)?0:(cnt[x]||0),tipo:'setor'}))})}
+    for(const r of ok){if(r.v.setor!==r.setor)await db.doc(P()+'/vendedores/'+r.v.id).update({setor:r.setor});n++}
+    toast(`Setores aplicados a ${n} vendedores${$('dist-set').checked&&DONO()?' e lista de postos atualizada':''}.`);$('dist-t').value='';prevDist();$('dist').hidden=true;$('dist-msg').textContent=''}
+  catch(e){$('dist-msg').textContent=`Parou depois de ${n}. Clique em Aplicar de novo para continuar.`;$('dist-ok').disabled=false}}
 function renderTable(){
   const q=$('f-q').value.trim().toLowerCase(),qd=cpfD(q),fs=$('f-s').value;
   const list=rows.filter(r=>r.num&&(!fs||r.st===fs)&&(!q||String(r.num)===q||String(r.nome).toLowerCase().includes(q)||String(r.setor||'').toLowerCase().includes(q)||(qd.length>=3&&String(r.cpf||'').includes(qd))));
@@ -1263,6 +1301,8 @@ $('exp-esc').onclick=()=>{
   const b=new Blob(['\ufeff'+linhas.map(r=>r.map(c).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`vendedores-${opId}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   toast(L.length===1?"1 vendedor exportado.":`${L.length} vendedores exportados.`)};
+$('dist-abrir').onclick=()=>{$('dist').hidden=false;$('dist-t').focus()};$('dist-fechar').onclick=()=>{$('dist').hidden=true};
+$('dist-t').addEventListener('input',prevDist);$('dist-ok').onclick=doDist;
 $('imp-abrir').onclick=()=>{$('imp').hidden=false;$('imp-t').focus()};$('imp-fechar').onclick=()=>{$('imp').hidden=true};
 $('imp-t').addEventListener('input',prevImp);$('imp-ok').onclick=doImp;
 for(const i of['c-tel','d-tel'])$(i).addEventListener('input',e=>{const x=e.target,f=telF(x.value);if(x.value!==f)x.value=f});
