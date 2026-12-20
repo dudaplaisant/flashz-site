@@ -706,7 +706,7 @@ function renderCob(){const L=SET(),c=porSetor(),tot=V.length,min=L.reduce((a,x)=
   $('cobRes').innerHTML=L.length?[`<span><b>${int(tot)}</b> cadastrados</span>`,conf?`<span><b>${int(conf)}</b> confirmados</span>`:'',`<span><b>${int(min)}</b> mínimo (${L.length} setores)</span>`,
     falt?`<span><b>${int(falt)}</b> vagas abertas em ${semS} ${semS===1?'setor':'setores'}</span>`:`<span><b>Mínimo coberto</b></span>`,conf&&conf<min?`<span><b>Atenção:</b> confirmados abaixo do mínimo</span>`:''].join(''):'<span>Cadastre os setores e o mínimo por setor em Premissas.</span>';
   $('cob').innerHTML=L.map(x=>{const n=c[x.nome]||0,f=x.min&&n<x.min;return `<div class="${f?'falta':x.min?'ok':''}" data-setor="${esc(x.nome)}" title="Ver vendedores deste setor"><b>${esc(x.nome)}</b><span><em>${int(n)}</em>${x.min?(f?`faltam ${x.min-n} de ${x.min}`:`mínimo ${x.min} ok`):''}</span>${x.min?`<i><s style="width:${Math.min(100,n/x.min*100)}%"></s></i>`:''}</div>`}).join('');
-  fillSetor($('c-setor'),$('c-setor').value);fillDupla($('c-dupla'),null,$('c-dupla').value);if(typeof dupHint==='function')dupHint();$('c-mapa').hidden=!/maracan/i.test(String(cfg.local||''))}
+  fillSetor($('c-setor'),$('c-setor').value);fillDupla($('c-dupla'),ciEsc,$('c-dupla').value);if(typeof dupHint==='function')dupHint();$('c-mapa').hidden=!/maracan/i.test(String(cfg.local||''))}
 const byCol=c=>{c=parseInt(c,10);return rows.find(r=>+r.num===c)};
 const STL={campo:'Em campo',acertado:'Acertado',pago:'Pago'};
 const when=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
@@ -850,10 +850,11 @@ function renderEsc(){const E=V.filter(v=>v.escalado),c={aguardando:0,presente:0,
 function escolheEsc(id){const v=V.find(x=>x.id===id);if(!v)return;ciEsc=id;
   $('c-nome').value=v.nome||'';$('c-cpf').value=cpfF(v.cpf||'');$('c-tel').value=telF(v.tel||'');$('c-pix').value=v.pix||'';
   fillSetor($('c-setor'),SET().some(x=>x.nome===v.setor)?v.setor:'');
+  fillDupla($('c-dupla'),id,DUPM[id]?.par||'');dupHint();
   $('c-busca').value='';$('c-res').hidden=true;
   $('c-esc').innerHTML=`<span>Confirmando presença de <b>${esc(v.nome)}</b>, da lista de escalados. Preencha o colete e o setor.</span><button type="button" id="c-escX">Cancelar</button>`;$('c-esc').hidden=false;
   $('c-add').textContent='Confirmar presença';$('ci').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('c-col').focus({preventScroll:true}),250)}
-function limpaEsc(){ciEsc=null;$('c-esc').hidden=true;$('c-add').textContent='Cadastrar'}
+function limpaEsc(){ciEsc=null;$('c-esc').hidden=true;$('c-add').textContent='Cadastrar';fillDupla($('c-dupla'),null,'');dupHint()}
 let cSel=0;
 function buscaEsc(){const q=$('c-busca').value.trim().toLowerCase(),box=$('c-res');if(!q){box.hidden=true;return []}
   const qd=q.replace(/\D/g,''),L=V.filter(v=>v.escalado&&!v.num).filter(v=>String(v.nome).toLowerCase().includes(q)||(qd.length>=3&&String(v.cpf||'').includes(qd))).slice(0,8);
@@ -1096,9 +1097,11 @@ function checkV(col,nome,cpf,tel,setor,pix,selfId){
 }
 let ciBusy=false;
 /* ---------- duplas ---------- */
-const livres=selfId=>rows.filter(x=>x.num&&x.id!==selfId&&!x.par&&x.st==='campo').sort((a,b)=>a.num-b.num);
-function fillDupla(sel,selfId,cur){const L=livres(selfId),pr=cur&&row(cur);
-  const h='<option value="">Não, trabalha sozinho</option>'+(pr?`<option value="${esc(pr.id)}">Sim, com o colete ${esc(vRot(pr))}</option>`:'')+L.map(x=>`<option value="${esc(x.id)}">Sim, com o colete ${esc(vRot(x))}</option>`).join('');
+/* quem pode ser dupla: presentes sem dupla e escalados que ainda não chegaram */
+const livres=selfId=>rows.filter(x=>x.id!==selfId&&!x.par&&x.st==='campo'&&(x.num||(x.escalado&&x.presenca!=='ausente')));
+const dupOpt=x=>`<option value="${esc(x.id)}">Sim, com ${x.num?'o colete '+esc(vRot(x)):esc(x.nome)+' (ainda não chegou)'}</option>`;
+function fillDupla(sel,selfId,cur){const L=livres(selfId),pr=cur&&row(cur),A=L.filter(x=>x.num).sort((a,b)=>a.num-b.num),B=L.filter(x=>!x.num).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
+  const h='<option value="">Não, trabalha sozinho</option>'+(pr?dupOpt(pr):'')+(A.length?`<optgroup label="Já chegaram">${A.map(dupOpt).join('')}</optgroup>`:'')+(B.length?`<optgroup label="Ainda não chegaram">${B.map(dupOpt).join('')}</optgroup>`:'');
   if(sel.dataset.h!==h){sel.dataset.h=h;sel.innerHTML=h}sel.value=cur||''}
 function renderDup(r,t,pr){const bloq=r.st!=='campo'||t.st!=='campo';
   fillDupla($('d-dupla'),r.id,r.par||'');$('d-dupla').disabled=bloq||ro;$('d-dupSave').disabled=bloq||ro;
@@ -1113,7 +1116,7 @@ async function desfazer(id){const r=row(id);if(!r||!r.par)return;
 $('d-dupSave').onclick=async()=>{const r=row(openId);if(!r)return;const novo=$('d-dupla').value,cur=r.par||'';
   if(novo===cur){toast(novo?'A dupla já está assim.':'Já trabalha sozinho.');return}
   const o=novo&&row(novo);if(novo&&(!o||o.par||o.st!=='campo')){toast('Esse vendedor não está disponível para dupla.');return}
-  const tit=o?((r.s>o.s||(r.s===o.s&&(+r.num||1e9)<=(+o.num||1e9)))?r.id:o.id):null;
+  const tit=o?(!o.num?r.id:(r.s>o.s||(r.s===o.s&&(+r.num||1e9)<=(+o.num||1e9)))?r.id:o.id):null;
   $('d-dupSave').disabled=true;
   await w(async()=>{if(cur)await desfazer(r.id);if(o)await parear(tit,tit===r.id?o.id:r.id)},
     o?`Dupla formada: ${vRot(r)} e ${vRot(o)}. Conta de copos no colete ${row(tit).num}.`:`Dupla desfeita. Os copos já lançados ficam no colete ${row(r.tit).num}.`);
@@ -1169,18 +1172,20 @@ async function checkin(){
   const col=parseInt($('c-col').value,10),nome=$('c-nome').value.trim().replace(/\s+/g,' '),cpf=$('c-cpf').value,ret=Math.floor(num($('c-ret').value));
   const tel=$('c-tel').value,setor=$('c-setor').value.trim().replace(/\s+/g,' '),pix=$('c-pix').value.trim();
   const escId=ciEsc;const m=$('c-msg');m.textContent=checkV(col,nome,cpf,tel,setor,pix,escId||undefined);if(m.textContent)return;
-  const parId=$('c-dupla').value,pr=parId&&row(parId);if(parId&&(!pr||pr.par||pr.st!=='campo')){m.textContent='O parceiro escolhido não está disponível para dupla. Escolha outro.';return}
+  const parId=$('c-dupla').value,pr=parId&&row(parId);if(parId&&(!pr||(pr.par&&pr.par!==escId)||pr.st!=='campo')){m.textContent='O parceiro escolhido não está disponível para dupla. Escolha outro.';return}
   if(ret<0||ret>T.est){m.textContent=`Retirada inválida: há ${int(T.est)} copos no estoque.`;return}
   const troco=$('c-troco').value.trim()===''?0:money($('c-troco').value);if(isNaN(troco)){m.textContent='Troco inválido. Use só números, ex.: 100 ou 150,50.';return}
   if(!db||ro){toast('Sem permissão para salvar.');return}
   ciBusy=true;$('c-add').disabled=true;
   try{
-    const dados={num:col,nome:nome.slice(0,80),cpf:cpfD(cpf),tel:telD(tel),pix:pix.slice(0,80),setor:setor.slice(0,60),troco:pr?0:troco,codigo:novoCod(),status:'campo',presenca:'presente',presenteEm:new Date().toISOString(),...(pr?{dupla:pr.id,dTit:pr.id}:{dupla:null,dTit:null})};
+    /* em dupla: se o parceiro já chegou, ele é o titular (a retirada e o troco vão para a conta dele); se ainda não chegou, o titular é quem está chegando agora */
+    const pTit=!!(pr&&pr.num);
+    const dados={num:col,nome:nome.slice(0,80),cpf:cpfD(cpf),tel:telD(tel),pix:pix.slice(0,80),setor:setor.slice(0,60),troco:pTit?0:troco,codigo:novoCod(),status:'campo',presenca:'presente',presenteEm:new Date().toISOString(),...(pr?{dupla:pr.id}:{dupla:null,dTit:null})};
     let ref;if(escId){await db.doc(P()+'/vendedores/'+escId).update(dados);ref={id:escId}}else ref=await db.collection(P()+'/vendedores').add({...dados,criado:new Date().toISOString()});
-    /* em dupla: quem já estava presente é o titular; a retirada e o troco vão para a conta dele */
-    if(pr)await db.doc(P()+'/vendedores/'+pr.id).update({dupla:ref.id,dTit:pr.id,troco:Math.round(((+pr.trocoProprio||0)+troco)*100)/100});
-    if(ret>0)await db.collection(P()+'/movimentos').add({v:pr?pr.id:ref.id,tipo:'saida',qtd:ret,em:new Date().toISOString()});
-    toast(`Colete ${col} · ${nome} ${escId?'presente':'cadastrado'}${pr?`, em dupla com ${vRot(pr)}`:''}${ret>0?` com ${int(ret)} copos`:''}${troco?` e ${brl(troco)} de troco`:''}. Código de acesso: ${pr?`use o do colete ${pr.num}`:dados.codigo}`);limpaEsc();
+    const tit=pr?(pTit?pr.id:ref.id):ref.id;
+    if(pr){await db.doc(P()+'/vendedores/'+ref.id).update({dTit:tit});await db.doc(P()+'/vendedores/'+pr.id).update({dupla:ref.id,dTit:tit,...(pTit?{troco:Math.round(((+pr.trocoProprio||0)+troco)*100)/100}:{})})}
+    if(ret>0)await db.collection(P()+'/movimentos').add({v:tit,tipo:'saida',qtd:ret,em:new Date().toISOString()});
+    toast(`Colete ${col} · ${nome} ${escId?'presente':'cadastrado'}${pr?`, em dupla com ${pTit?vRot(pr):primeiro(pr.nome)+' (ainda não chegou)'}`:''}${ret>0?` com ${int(ret)} copos`:''}${troco?` e ${brl(troco)} de troco`:''}. Código de acesso: ${pTit?`use o do colete ${pr.num}`:dados.codigo}`);limpaEsc();
     for(const i of['c-col','c-nome','c-cpf','c-tel','c-pix','c-setor','c-ret','c-troco','c-dupla'])$(i).value='';dupHint();
     $('c-busca').focus();
   }catch(e){await w(()=>Promise.reject(e))}
@@ -1235,7 +1240,7 @@ const qId=()=>byCol($('q-c').value)?.id;
 $('quick').onsubmit=e=>{e.preventDefault();if(mov(qId(),'saida',$('q-n').value,$('q-msg')))$('q-n').value=''};
 $('q-c').oninput=()=>{$('q-msg').textContent='';renderHint()};
 $('ci').onsubmit=e=>{e.preventDefault();checkin()};
-function dupHint(){const r=row($('c-dupla').value),h=$('c-dupHint');h.hidden=!r;if(r)h.textContent=`A retirada inicial e o troco vão para a conta do colete ${r.num} (${primeiro(r.nome)}). A comissão é dividida meio a meio.`}
+function dupHint(){const r=row($('c-dupla').value),h=$('c-dupHint');h.hidden=!r;if(r)h.textContent=r.num?`A retirada inicial e o troco vão para a conta do colete ${r.num} (${primeiro(r.nome)}). A comissão é dividida meio a meio.`:`${primeiro(r.nome)} ainda não chegou. A conta de copos da dupla fica neste colete; quando ${primeiro(r.nome)} chegar, confirme a presença normalmente. A comissão é dividida meio a meio.`}
 $('c-dupla').addEventListener('change',dupHint);
 $('c-busca').addEventListener('input',()=>{cSel=0;buscaEsc()});
 $('c-busca').addEventListener('keydown',e=>{const L=buscaEsc();if(e.key==='ArrowDown'){cSel=Math.min(cSel+1,L.length-1);buscaEsc();e.preventDefault()}else if(e.key==='ArrowUp'){cSel=Math.max(0,cSel-1);buscaEsc();e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();if(L[cSel])escolheEsc(L[cSel].id)}else if(e.key==='Escape')$('c-res').hidden=true});
