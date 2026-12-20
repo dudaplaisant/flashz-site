@@ -117,6 +117,7 @@ h2{font-size:clamp(24px,3vw,32px);margin:44px 0 14px}
 .mapa-l{display:inline-block;margin-top:6px;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--cream)}
 .row .mapa-l{margin:0;align-self:center}
 .checkin .busca input{min-height:48px;font-size:17px}
+.duph{display:block;margin-top:6px;font:13px/1.4 var(--body);text-transform:none;letter-spacing:0;color:var(--gray)}
 .cesc{grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--cream);color:var(--bg);padding:10px 14px;font:14px var(--body)}
 .cesc b{font-weight:700}.cesc button{margin-left:auto;background:transparent;color:var(--bg);border:1px solid var(--bg);min-height:34px;padding:0 12px}
 .esc-res{display:flex;flex-wrap:wrap;gap:6px 22px;font:12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--gray);margin:0 0 12px}
@@ -411,7 +412,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
       <label class="w2">Posto designado (acesso ou setor)<select id="c-setor" required data-keep></select><a class="mapa-l" id="c-mapa" href="marca/mapa-maracana.jpg" target="_blank" rel="noopener" hidden>Ver mapa de setores e portões</a></label>
       <label>Retirada inicial<input id="c-ret" type="number" min="0" step="1" inputmode="numeric" placeholder="Copos" data-keep></label>
       <label>Troco levado (R$)<input id="c-troco" inputmode="decimal" placeholder="0,00" data-keep></label>
-      <label class="w2">Trabalha<select id="c-dupla" data-keep></select><small class="note" style="font-size:12px;margin-top:4px">Em dupla, a retirada, as reposições e o acerto ficam numa conta só, no colete de quem chegou primeiro.</small></label>
+      <label class="w2">Dupla<select id="c-dupla" data-keep></select><span class="duph" id="c-dupHint" hidden></span></label>
       <button type="submit" id="c-add" style="grid-column:1/-1">Cadastrar</button>
     </form>
     <div class="msg" id="c-msg"></div>
@@ -624,7 +625,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
       <h4>Dupla</h4>
       <p class="note" id="d-dupNote" style="margin:0 0 10px"></p>
       <div class="g2">
-        <label>Trabalha<select id="d-dupla"></select></label>
+        <label>Dupla<select id="d-dupla"></select></label>
         <button type="button" id="d-dupSave">Salvar dupla</button>
       </div>
     </div>
@@ -705,7 +706,7 @@ function renderCob(){const L=SET(),c=porSetor(),tot=V.length,min=L.reduce((a,x)=
   $('cobRes').innerHTML=L.length?[`<span><b>${int(tot)}</b> cadastrados</span>`,conf?`<span><b>${int(conf)}</b> confirmados</span>`:'',`<span><b>${int(min)}</b> mínimo (${L.length} setores)</span>`,
     falt?`<span><b>${int(falt)}</b> vagas abertas em ${semS} ${semS===1?'setor':'setores'}</span>`:`<span><b>Mínimo coberto</b></span>`,conf&&conf<min?`<span><b>Atenção:</b> confirmados abaixo do mínimo</span>`:''].join(''):'<span>Cadastre os setores e o mínimo por setor em Premissas.</span>';
   $('cob').innerHTML=L.map(x=>{const n=c[x.nome]||0,f=x.min&&n<x.min;return `<div class="${f?'falta':x.min?'ok':''}" data-setor="${esc(x.nome)}" title="Ver vendedores deste setor"><b>${esc(x.nome)}</b><span><em>${int(n)}</em>${x.min?(f?`faltam ${x.min-n} de ${x.min}`:`mínimo ${x.min} ok`):''}</span>${x.min?`<i><s style="width:${Math.min(100,n/x.min*100)}%"></s></i>`:''}</div>`}).join('');
-  fillSetor($('c-setor'),$('c-setor').value);fillDupla($('c-dupla'),null,$('c-dupla').value);$('c-mapa').hidden=!/maracan/i.test(String(cfg.local||''))}
+  fillSetor($('c-setor'),$('c-setor').value);fillDupla($('c-dupla'),null,$('c-dupla').value);if(typeof dupHint==='function')dupHint();$('c-mapa').hidden=!/maracan/i.test(String(cfg.local||''))}
 const byCol=c=>{c=parseInt(c,10);return rows.find(r=>+r.num===c)};
 const STL={campo:'Em campo',acertado:'Acertado',pago:'Pago'};
 const when=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
@@ -1097,7 +1098,7 @@ let ciBusy=false;
 /* ---------- duplas ---------- */
 const livres=selfId=>rows.filter(x=>x.num&&x.id!==selfId&&!x.par&&x.st==='campo').sort((a,b)=>a.num-b.num);
 function fillDupla(sel,selfId,cur){const L=livres(selfId),pr=cur&&row(cur);
-  const h='<option value="">Sozinho</option>'+(pr?`<option value="${esc(pr.id)}">Em dupla com ${esc(vRot(pr))}</option>`:'')+L.map(x=>`<option value="${esc(x.id)}">Em dupla com ${esc(vRot(x))}</option>`).join('');
+  const h='<option value="">Não, trabalha sozinho</option>'+(pr?`<option value="${esc(pr.id)}">Sim, com o colete ${esc(vRot(pr))}</option>`:'')+L.map(x=>`<option value="${esc(x.id)}">Sim, com o colete ${esc(vRot(x))}</option>`).join('');
   if(sel.dataset.h!==h){sel.dataset.h=h;sel.innerHTML=h}sel.value=cur||''}
 function renderDup(r,t,pr){const bloq=r.st!=='campo'||t.st!=='campo';
   fillDupla($('d-dupla'),r.id,r.par||'');$('d-dupla').disabled=bloq||ro;$('d-dupSave').disabled=bloq||ro;
@@ -1180,7 +1181,7 @@ async function checkin(){
     if(pr)await db.doc(P()+'/vendedores/'+pr.id).update({dupla:ref.id,dTit:pr.id,troco:Math.round(((+pr.trocoProprio||0)+troco)*100)/100});
     if(ret>0)await db.collection(P()+'/movimentos').add({v:pr?pr.id:ref.id,tipo:'saida',qtd:ret,em:new Date().toISOString()});
     toast(`Colete ${col} · ${nome} ${escId?'presente':'cadastrado'}${pr?`, em dupla com ${vRot(pr)}`:''}${ret>0?` com ${int(ret)} copos`:''}${troco?` e ${brl(troco)} de troco`:''}. Código de acesso: ${pr?`use o do colete ${pr.num}`:dados.codigo}`);limpaEsc();
-    for(const i of['c-col','c-nome','c-cpf','c-tel','c-pix','c-setor','c-ret','c-troco','c-dupla'])$(i).value='';
+    for(const i of['c-col','c-nome','c-cpf','c-tel','c-pix','c-setor','c-ret','c-troco','c-dupla'])$(i).value='';dupHint();
     $('c-busca').focus();
   }catch(e){await w(()=>Promise.reject(e))}
   ciBusy=false;$('c-add').disabled=false;
@@ -1234,6 +1235,8 @@ const qId=()=>byCol($('q-c').value)?.id;
 $('quick').onsubmit=e=>{e.preventDefault();if(mov(qId(),'saida',$('q-n').value,$('q-msg')))$('q-n').value=''};
 $('q-c').oninput=()=>{$('q-msg').textContent='';renderHint()};
 $('ci').onsubmit=e=>{e.preventDefault();checkin()};
+function dupHint(){const r=row($('c-dupla').value),h=$('c-dupHint');h.hidden=!r;if(r)h.textContent=`A retirada inicial e o troco vão para a conta do colete ${r.num} (${primeiro(r.nome)}). A comissão é dividida meio a meio.`}
+$('c-dupla').addEventListener('change',dupHint);
 $('c-busca').addEventListener('input',()=>{cSel=0;buscaEsc()});
 $('c-busca').addEventListener('keydown',e=>{const L=buscaEsc();if(e.key==='ArrowDown'){cSel=Math.min(cSel+1,L.length-1);buscaEsc();e.preventDefault()}else if(e.key==='ArrowUp'){cSel=Math.max(0,cSel-1);buscaEsc();e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();if(L[cSel])escolheEsc(L[cSel].id)}else if(e.key==='Escape')$('c-res').hidden=true});
 $('c-res').onmousedown=e=>{const b=e.target.closest('[data-esc]');if(b){e.preventDefault();escolheEsc(b.dataset.esc)}};
