@@ -216,9 +216,9 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
 .ares button:hover,.ares button.on{background:var(--deep)}
 .ares b{font:700 18px var(--hd);min-width:42px}.ares small{margin-left:auto;font:11px var(--mono);text-transform:uppercase;color:var(--gray)}
 .pend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
-.pend button{display:flex;gap:10px;align-items:baseline;text-align:left;background:var(--panel);color:var(--cream);border:1px solid var(--line);padding:12px 14px;font:15px var(--body);text-transform:none;letter-spacing:0;min-height:0;cursor:pointer}
+.pend button{display:grid;grid-template-columns:1fr auto;grid-template-areas:'n s' 't t';row-gap:6px;column-gap:10px;align-items:baseline;text-align:left;background:var(--panel);color:var(--cream);border:1px solid var(--line);padding:12px 14px;font:15px var(--body);text-transform:none;letter-spacing:0;min-height:0;cursor:pointer}
 .pend button:hover{border-color:var(--cream)}
-.pend b{font:700 20px var(--hd)}.pend small{margin-left:auto;font:11px var(--mono);text-transform:uppercase;color:var(--gray);white-space:nowrap}
+.pend b{grid-area:n;font:700 20px var(--hd);white-space:nowrap}.pend .nm{grid-area:t;line-height:1.35;overflow-wrap:anywhere}.pend small{grid-area:s;justify-self:end;font:11px var(--mono);text-transform:uppercase;color:var(--gray);white-space:nowrap}
 .vp{display:grid;gap:18px}
 .vp .volta{justify-self:start}
 .vp .cab{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;border-bottom:2px solid var(--cream);padding-bottom:14px}
@@ -997,7 +997,7 @@ function vpage(r){const fech=r.st!=='campo',pr=r.par?row(r.par):null;
 const br2=n=>(+n||0).toFixed(2).replace('.',',');
 function renderAcerto(){
   const camp=rows.filter(r=>r.st==='campo'&&r.s>0),fech=rows.filter(r=>r.st!=='campo'),fechT=fech.filter(r=>!r.sub);
-  const nm=r=>`<b>${esc(r.num)}${r.par?'+'+esc(r.parNum??''):''}</b>${esc(r.nome)}${r.par?' e '+esc(primeiro(r.parNome)):''}`;
+  const nm=r=>`<b>${esc(r.num)}${r.par?' + '+esc(r.parNum??''):''}</b><span class="nm">${esc(r.nome)}${r.par?'<br>'+esc(r.parNome):''}</span>`;
   $('a-falta').textContent=int(camp.length);$('a-feito').textContent=int(fechT.length);
   $('a-ndif').textContent=int(fech.filter(r=>r.tem&&Math.abs(r.dif)>=0.005).length);
   const sm=k=>fech.reduce((a,r)=>a+(+r[k]||0),0),esp=fech.reduce((a,r)=>a+r.esp,0),trc=fech.reduce((a,r)=>a+r.trc,0),trcCampo=rows.filter(r=>r.st==='campo'&&r.num).reduce((a,r)=>a+(+r.troco||0),0),ent=fech.reduce((a,r)=>a+r.ent,0),dif=Math.round((ent-esp-trc)*100)/100,nd=fech.filter(r=>r.tem&&Math.abs(r.dif)>=0.005).length;
