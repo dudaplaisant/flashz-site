@@ -569,6 +569,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
         <label>Preço de venda (R$)<input id="p-preco" type="number" min="0" step="0.01" inputmode="decimal"></label>
         <label>Custo do copo (R$)<input id="p-custo" type="number" min="0" step="0.01" inputmode="decimal"></label>
         <label>Comissão do vendedor (R$)<input id="p-com" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>Comissão mínima por pessoa (R$)<input id="p-piso" type="number" min="0" step="0.01" inputmode="decimal"></label>
         <label>Custo calculado sobre<select id="p-base"><option value="comprados">Todos os copos comprados</option><option value="vendidos">Só os copos vendidos</option></select></label>
       </div>
       <h2>Sobre a receita bruta</h2>
@@ -664,9 +665,9 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
 
 <script>
 {
-const DEF={nome:'',subtitulo:'',local:'',cidade:'',data:'',arte:'',copos:0,preco:0,custo:4.3,comissao:1.8,royalties:.18,impostos:.12,taxaCartao:0,cartaoPct:1,custoBase:'comprados',outros:[]};
+const DEF={nome:'',subtitulo:'',local:'',cidade:'',data:'',arte:'',copos:0,preco:0,custo:4.3,comissao:1.8,piso:150,royalties:.18,impostos:.12,taxaCartao:0,cartaoPct:1,custoBase:'comprados',outros:[]};
 let OPS=[],opId=null,cfg={...DEF},V=[],M=[],DEC={},PAPEL=null,db=null,assets=null,ro=false,openId=null,rows=[],T={},view='ops';
-const got={ops:false,v:false,m:false};const DONO=()=>PAPEL==='dono';const novoCod=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);let unsub=[];
+const got={ops:false,v:false,m:false};const DONO=()=>PAPEL==='dono';let unsub=[];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -736,19 +737,20 @@ function calc(){
     const st=v.status||'campo',f=(lv.status||'campo')!=='campo',d=p.d+(f?(+lv.devolvidos||0):0),liq=p.s-d,parte=du?2:1;
     const dx=du?{par:du.par,parNome:par.nome||'',parNum:par.num,tit,sub:tit!==v.id}:{};
     /* quem não é titular fica zerado nas somas: copos e dinheiro contam só no titular; a comissão é dividida */
-    if(dx.sub)return {...v,...dx,st,s:0,d:0,ns:0,h:[],maos:0,vend:0,vendPar:f?liq:0,rec:f?liq*cfg.comissao/2:0,tem:false,ent:0,esp:0,trc:0,dif:0,dinheiro:0,cartao:0,recPix:0,trocoProprio:+v.troco||0,troco:0};
+    if(dx.sub)return {...v,...dx,st,s:0,d:0,ns:0,h:[],maos:0,vend:0,vendPar:f?liq:0,rec:f?COM(liq,2):0,piso:f&&liq*cfg.comissao/2<PISO(),tem:false,ent:0,esp:0,trc:0,dif:0,dinheiro:0,cartao:0,recPix:0,trocoProprio:+v.troco||0,troco:0};
     const troco=Math.round(((+v.troco||0)+(par?(+par.troco||0):0))*100)/100;
-    return {...v,...dx,st,trocoProprio:+v.troco||0,troco,s:p.s,d,ns:p.ns,h:p.h.sort((a,b)=>String(b.em).localeCompare(String(a.em))),maos:f?0:liq,vend:f?liq:0,vendPar:f?liq:0,rec:f?liq*cfg.comissao/parte:0,...grana({...v,troco},f?liq:0)}})
+    return {...v,...dx,st,trocoProprio:+v.troco||0,troco,s:p.s,d,ns:p.ns,h:p.h.sort((a,b)=>String(b.em).localeCompare(String(a.em))),maos:f?0:liq,vend:f?liq:0,vendPar:f?liq:0,rec:f?COM(liq,parte):0,piso:f&&liq*cfg.comissao/parte<PISO(),...grana({...v,troco},f?liq:0)}})
     .sort((a,b)=>(a.num||0)-(b.num||0));
   T={s:0,d:0,campo:0,vend:0,pagar:0,pago:0,nCampo:0,nPago:0};
   for(const r of rows){T.s+=r.s;T.d+=r.d;T.campo+=r.maos;T.vend+=r.vend;if(r.st==='acertado')T.pagar+=r.rec;if(r.st==='pago'){T.pago+=r.rec;T.nPago++}if(r.st==='campo'&&r.s>0)T.nCampo++}
   T.est=cfg.copos-T.s+T.d;
 }
+const PISO=()=>Math.max(0,+cfg.piso||0),COM=(q,parte=1)=>Math.max(q*cfg.comissao/parte,PISO());
 const TX=()=>+cfg.taxaCartao||0,CP=()=>cfg.cartaoPct??1;
-function dre(q,cartao){
+function dre(q,cartao,comReal){
   const rec=q*cfg.preco,imp=rec*cfg.impostos,roy=rec*cfg.royalties,liq=rec-imp-roy;
   const tax=(cartao??rec*CP())*TX();
-  const custo=(cfg.custoBase==='vendidos'?q:cfg.copos)*cfg.custo,com=q*cfg.comissao;
+  const custo=(cfg.custoBase==='vendidos'?q:cfg.copos)*cfg.custo,com=comReal??q*cfg.comissao;
   const out=(cfg.outros||[]).reduce((a,o)=>a+(+o.valor||0),0);
   return {q,rec,imp,roy,liq,custo,com,tax,out,res:liq-custo-com-tax-out};
 }
@@ -932,7 +934,7 @@ function renderTable(){
   $('empty').hidden=V.some(v=>v.num)||!got.v;
 }
 function renderDre(){
-  const Pj=dre(cfg.copos),R=dre(T.vend,rows.filter(r=>r.st!=='campo').reduce((a,r)=>a+(+r.cartao||0),0));
+  const Pj=dre(cfg.copos),R=dre(T.vend,rows.filter(r=>r.st!=='campo').reduce((a,r)=>a+(+r.cartao||0),0),rows.filter(r=>r.st!=='campo').reduce((a,r)=>a+(+r.rec||0),0));
   $('dreTitle').textContent=`Resultado projetado de ${brl0(Pj.res)}`;
   $('dreLead').textContent=Pj.rec?`Margem de ${pct(Pj.res/Pj.rec)} sobre a receita bruta de ${brl0(Pj.rec)}, vendendo os ${int(cfg.copos)} copos a ${brl(cfg.preco)}.`:'Preencha o preço de venda e os copos em Premissas.';
   const p=cfg.preco,outC=Pj.out/Math.max(cfg.copos,1);
@@ -963,7 +965,7 @@ function movTab(r){const sa=r.h.filter(m=>m.tipo==='saida').slice().sort((a,b)=>
   for(const m of dv)L.push(`<tr><td>Devolução durante o show<small>${esc(when(m.em))}</small></td><td>−${int(m.qtd)}</td></tr>`);
   return `<table>${L.join('')||'<tr><td>Nenhuma retirada</td><td>0</td></tr>'}<tr class="tot"><td>Total retirado</td><td>${int(r.s-(dv.reduce((a,m)=>a+(+m.qtd||0),0)))} copos</td></tr></table>`}
 function pagHtml(r){const L=[r,...(r.par?[row(r.par)].filter(Boolean):[])],du=L.length>1;
-  const blk=x=>`<div class="apagar"><div><span>${du?esc(primeiro(x.nome))+': ':''}${x.pgForma==='dinheiro'?'Comissão paga em dinheiro':x.st==='pago'?'Comissão paga via Pix':'Comissão a pagar via Pix'}</span><small>${x.pgForma==='dinheiro'?'Paga na hora, em espécie':'Pix: '+esc(x.pix||'não informado')}${du?' · metade da comissão da dupla':''}</small></div><b>${brl(x.rec)}</b></div>`
+  const blk=x=>`<div class="apagar"><div><span>${du?esc(primeiro(x.nome))+': ':''}${x.pgForma==='dinheiro'?'Comissão paga em dinheiro':x.st==='pago'?'Comissão paga via Pix':'Comissão a pagar via Pix'}</span><small>${x.pgForma==='dinheiro'?'Paga na hora, em espécie':'Pix: '+esc(x.pix||'não informado')}${x.piso?' · piso de '+brl(PISO()):du?' · metade da comissão da dupla':''}</small></div><b>${brl(x.rec)}</b></div>`
     +(x.pgForma!=='dinheiro'?`<div class="acoes">${x.st==='pago'?`<button type="button" class="g" data-despagar="${esc(x.id)}"${ro?' disabled':''}>Desfazer pagamento${du?' de '+esc(primeiro(x.nome)):''}</button>`:`<button type="button" data-pagar="${esc(x.id)}"${ro?' disabled':''}>Marcar como pago via Pix${du?' · '+esc(primeiro(x.nome)):''}</button>`}</div>`:'');
   return L.map(blk).join('')+(L.some(x=>x.st==='pago'&&x.pgForma!=='dinheiro')?'':`<div class="acoes"><button type="button" class="g" data-reabrir="${esc(r.id)}"${ro?' disabled':''}>Reabrir acerto</button></div>`)}
 function vpage(r){const fech=r.st!=='campo',pr=r.par?row(r.par):null;
@@ -974,7 +976,7 @@ function vpage(r){const fech=r.st!=='campo',pr=r.par?row(r.par):null;
      <div><h4>Fechamento</h4><table><tr><td>Copos devolvidos</td><td>${int(r.d)}</td></tr><tr><td>Copos vendidos</td><td>${int(r.vend)}</td></tr><tr><td>Vendas (${int(r.vend)} × ${brl(cfg.preco)})</td><td>${brl(r.esp)}</td></tr>${r.trc?`<tr><td>Troco levado</td><td>${brl(r.trc)}</td></tr>`:''}<tr><td>Total a entregar</td><td>${brl(r.esp+r.trc)}</td></tr>
      <tr><td>Dinheiro</td><td>${brl(r.dinheiro)}</td></tr><tr><td>Cartão</td><td>${brl(r.cartao)}</td></tr><tr><td>Pix</td><td>${brl(r.recPix)}</td></tr><tr class="tot"><td>Entregue</td><td>${r.tem?brl(r.ent):'Não informado'}</td></tr></table></div></div>
      <div class="veredito ${ok?'ok':'no'}">${ok?'Valor bate.':difTxt(r.dif)+'.'} Acerto fechado${r.acertoEm?' em '+esc(when(r.acertoEm)):''}.</div>
-     ${pr?`<p class="note" style="margin:14px 0 0">Comissão da dupla: ${brl(r.rec+(pr.rec||0))} por ${int(r.vend)} copos, dividida meio a meio.</p>`:''}${pagHtml(r)}</div>`}
+     ${pr?`<p class="note" style="margin:14px 0 0">Comissão da dupla: ${brl(r.rec+(pr.rec||0))} por ${int(r.vend)} copos, dividida meio a meio${r.piso?`, com o piso de ${brl(PISO())} por pessoa`:''}.</p>`:''}${pagHtml(r)}</div>`}
   const dc=DEC[r.id]||(pr&&DEC[pr.id]),DK={dev:'dev',din:'din',car:'car',pix:'pix'};
   const F=(k,sv)=>esc(draft[r.id]?.[k]??(sv!=null?String(sv).replace('.',','):dc&&dc[DK[k]]!=null?String(dc[DK[k]]).replace('.',','):''));
   return `<div class="vp acc" data-id="${esc(r.id)}">${cab}<div class="cols"><div><h4>Copos retirados</h4>${movTab(r)}
@@ -1032,7 +1034,7 @@ function upRow(id){const {el,r,raw,d,ok,m,mok,mvazio,g}=devVal(id);if(!el)return
   const o=k=>el.querySelector(`[data-o="${k}"]`);const vend=ok?r.maos-d:null,esp=ok?vend*cfg.preco+(+r.troco||0):null,ent=mok?m.din+m.car+m.pix:null;
   o('vd').textContent=ok?int(vend):'';o('es').textContent=ok?brl(esp):'';o('en').textContent=mok&&!mvazio?brl(ent):'';
   const df=ok&&mok&&!mvazio?Math.round((ent-esp)*100)/100:(ok&&vend===0&&mvazio?0:null);
-  o('rc').textContent=ok?brl(vend*cfg.comissao):'—';
+  o('rc').textContent=ok?brl(r.par?COM(vend,2)*2:COM(vend)):'—';
   const v=o('ver');
   if(raw!==''&&!ok){v.className='veredito no';v.innerHTML=`Devolução inválida.<small>Tem que ser de 0 a ${int(r.maos)} copos.</small>`}
   else if(!mok){v.className='veredito no';v.innerHTML='Valor inválido.<small>Use só números, ex.: 1250,50.</small>'}
@@ -1078,19 +1080,19 @@ function renderDlg(){
   const t=row(r.tit||r.id)||r,pr=r.par?row(r.par):null;
   $('d-title').textContent=`Colete ${r.num} · ${r.nome}`;
   renderDup(r,t,pr);
-  $('d-acesso').innerHTML=r.sub?(t.codigo?`Em dupla: o acerto pelo celular é feito com o colete <b>${esc(t.num)}</b> · código <b>${esc(t.codigo)}</b>, de ${esc(primeiro(t.nome))}.`:`Em dupla: o acerto pelo celular é feito com o colete ${esc(t.num)}, de ${esc(primeiro(t.nome))}.`):r.num?(r.codigo?`Acesso ao acerto pelo celular: colete <b>${esc(r.num)}</b> · código <b>${esc(r.codigo)}</b> <button type="button" class="g" id="d-cod" style="margin-left:8px;padding:4px 8px;font-size:11px">Gerar novo código</button>`:`Sem código de acesso ao acerto. <button type="button" class="g" id="d-cod" style="margin-left:8px;padding:4px 8px;font-size:11px">Gerar código</button>`):'';
-  {const ac=r.sub?(t.codigo?{...t,nome:r.nome}:null):(r.codigo?r:null);const wa=[ac?waBtn(r.tel,msgAcesso(ac),'Enviar acesso por WhatsApp'):'',waBtn(r.tel,'','Abrir conversa')].filter(Boolean).join(' ');if(wa)$('d-acesso').insertAdjacentHTML('beforeend',`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${wa}</div>`);if(!$('d-acesso').innerHTML)$('d-acesso').hidden=true;else $('d-acesso').hidden=false}
+  $('d-acesso').innerHTML='';
+  {const wa=waBtn(r.tel,'','Abrir conversa');if(wa)$('d-acesso').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap">${wa}</div>`;$('d-acesso').hidden=!wa}
   $('d-s').textContent=int(t.s);$('d-d').textContent=int(t.d);
   const f=t.st!=='campo';
   $('d-m').textContent=int(f?t.vend:t.maos);$('d-ml').textContent=(f?'Vendidos':'Em mãos')+(pr?' (dupla)':'');
-  $('d-r').textContent=brl(f?r.rec:t.maos*cfg.comissao/(pr?2:1));
+  $('d-r').textContent=brl(f?r.rec:COM(t.maos,pr?2:1));
   $('d-movBox').hidden=f;
   const b=$('d-acBtns');
   if(r.st==='campo'){
     $('d-acNote').textContent=t.s?`Em mãos${pr?' da dupla':''}: ${int(t.maos)} copos. A devolução é contada no final do show, na aba Acerto final.`:'Sem retirada ainda.';
     b.innerHTML=t.s?'<button type="button" class="g" data-a="ir">Abrir acerto final</button>':'';
   }else if(r.st==='acertado'){
-    $('d-acNote').textContent=pr?`A dupla vendeu ${int(t.vend)} copos. Comissão de ${primeiro(r.nome)}: ${brl(r.rec)} (metade da dupla).`:`Vendeu ${int(r.vend)} copos (${brl(r.esp)}). ${r.tem?`Entregou ${brl(r.ent)}: dinheiro ${brl(r.dinheiro)}, cartão ${brl(r.cartao)}, Pix ${brl(r.recPix)}. ${Math.abs(r.dif)<0.005?'Valor bate.':difTxt(r.dif)+'.'} `:''}Comissão a pagar: ${brl(r.rec)}.`;
+    $('d-acNote').textContent=pr?`A dupla vendeu ${int(t.vend)} copos. Comissão de ${primeiro(r.nome)}: ${brl(r.rec)} (${r.piso?'piso de '+brl(PISO()):'metade da dupla'}).`:`Vendeu ${int(r.vend)} copos (${brl(r.esp)}). ${r.tem?`Entregou ${brl(r.ent)}: dinheiro ${brl(r.dinheiro)}, cartão ${brl(r.cartao)}, Pix ${brl(r.recPix)}. ${Math.abs(r.dif)<0.005?'Valor bate.':difTxt(r.dif)+'.'} `:''}Comissão a pagar: ${brl(r.rec)}${r.piso?' (piso de '+brl(PISO())+')':''}.`;
     b.innerHTML='<button type="button" data-a="pagar">Marcar como pago</button><button type="button" class="g" data-a="reabrir">Reabrir</button>';
   }else{
     $('d-acNote').textContent=`Pago ${brl(r.rec)} por ${int(pr?t.vend:r.vend)} copos vendidos${pr?' pela dupla (metade da comissão)':''}${r.pagoEm?' em '+when(r.pagoEm):''}.`;
@@ -1161,7 +1163,6 @@ $('d-dupSave').onclick=async()=>{const r=row(openId);if(!r)return;const novo=$('
   $('d-dupSave').disabled=false};
 /* ---------- WhatsApp ---------- */
 const WA_ICO='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
-const LINK_VEND=()=>{try{if(/^https?:$/.test(location.protocol))return new URL('vendedor.html',location.href).href.split(/[?#]/)[0]}catch{}return 'https://flashz.com.br/copos/vendedor.html'};
 const showTxt=()=>[cfg.nome,cfg.local,cfg.cidade].filter(Boolean).join(' · ')+(cfg.data?', dia '+dataF(cfg.data):'');
 function msgConf(v){return [
   `Olá, ${primeiro(v.nome)}! Aqui é da equipe de venda de copos da FlashZ e EJ Online.`,
@@ -1170,21 +1171,11 @@ function msgConf(v){return [
   ...(cfg.chegada?[``,`Orientação de chegada: ${cfg.chegada}`]:[]),
   ``,
   `Como funciona no dia:`,
-  `1. Procure o supervisor na chegada. Você recebe um colete numerado e um código de acesso de 6 dígitos.`,
+  `1. Procure o supervisor na chegada. Você recebe um colete numerado.`,
   `2. Tenha em mãos a sua chave Pix: ela é obrigatória para o cadastro e para receber a comissão.`,
-  `3. No fim do show, acesse ${LINK_VEND()} pelo celular, entre com o número do colete e o código, e informe quantos copos vai devolver e quanto recebeu em dinheiro, cartão e Pix.`,
-  `4. Depois de enviar, procure o supervisor para a contagem dos copos e a liberação.`,
+  `3. No fim do show, procure o supervisor para a contagem dos copos, o acerto do dinheiro e a liberação.`,
   ``,
   `Por favor, responda esta mensagem confirmando que estará presente.`].join('\n')}
-function msgAcesso(v){return [
-  `Olá, ${primeiro(v.nome)}! Seu acesso ao acerto da venda de copos do show ${showTxt()}:`,
-  ``,
-  `Colete: ${v.num}`,
-  `Código: ${v.codigo}`,
-  ``,
-  `No fim do show, acesse ${LINK_VEND()} pelo celular, entre com o colete e o código, e informe quantos copos vai devolver e quanto recebeu em dinheiro, cartão e Pix. Depois procure o supervisor para a contagem e a liberação.`,
-  ``,
-  `Não compartilhe o seu código com ninguém.`].join('\n')}
 const waHref=(tel,txt)=>{const d=telD(tel);return d?`https://wa.me/55${d}`+(txt?`?text=${encodeURIComponent(txt)}`:''):''};
 const waBtn=(tel,txt,rot)=>{const h=waHref(tel,txt);return h?`<a class="wa" href="${esc(h)}" target="_blank" rel="noopener">${WA_ICO}${esc(rot)}</a>`:''};
 
@@ -1218,12 +1209,12 @@ async function checkin(){
   try{
     /* em dupla: se o parceiro já chegou, ele é o titular (a retirada e o troco vão para a conta dele); se ainda não chegou, o titular é quem está chegando agora */
     const pTit=!!(pr&&pr.num);
-    const dados={num:col,nome:nome.slice(0,80),cpf:cpfD(cpf),tel:telD(tel),pix:pix.slice(0,80),setor:setor.slice(0,60),troco:pTit?0:troco,codigo:novoCod(),status:'campo',presenca:'presente',presenteEm:new Date().toISOString(),...(pr?{dupla:pr.id}:{dupla:null,dTit:null})};
+    const dados={num:col,nome:nome.slice(0,80),cpf:cpfD(cpf),tel:telD(tel),pix:pix.slice(0,80),setor:setor.slice(0,60),troco:pTit?0:troco,status:'campo',presenca:'presente',presenteEm:new Date().toISOString(),...(pr?{dupla:pr.id}:{dupla:null,dTit:null})};
     let ref;if(escId){await db.doc(P()+'/vendedores/'+escId).update(dados);ref={id:escId}}else ref=await db.collection(P()+'/vendedores').add({...dados,criado:new Date().toISOString()});
     const tit=pr?(pTit?pr.id:ref.id):ref.id;
     if(pr){await db.doc(P()+'/vendedores/'+ref.id).update({dTit:tit});await db.doc(P()+'/vendedores/'+pr.id).update({dupla:ref.id,dTit:tit,...(pTit?{troco:Math.round(((+pr.trocoProprio||0)+troco)*100)/100}:{})})}
     if(ret>0)await db.collection(P()+'/movimentos').add({v:tit,tipo:'saida',qtd:ret,em:new Date().toISOString()});
-    toast(`Colete ${col} · ${nome} ${escId?'presente':'cadastrado'}${pr?`, em dupla com ${pTit?vRot(pr):primeiro(pr.nome)+' (ainda não chegou)'}`:''}${ret>0?` com ${int(ret)} copos`:''}${troco?` e ${brl(troco)} de troco`:''}. Código de acesso: ${pTit?`use o do colete ${pr.num}`:dados.codigo}`);limpaEsc();
+    toast(`Colete ${col} · ${nome} ${escId?'presente':'cadastrado'}${pr?`, em dupla com ${pTit?vRot(pr):primeiro(pr.nome)+' (ainda não chegou)'}`:''}${ret>0?` com ${int(ret)} copos`:''}${troco?` e ${brl(troco)} de troco`:''}`);limpaEsc();
     for(const i of['c-col','c-nome','c-cpf','c-tel','c-pix','c-setor','c-ret','c-troco','c-dupla'])$(i).value='';dupHint();
     $('c-busca').focus();
   }catch(e){await w(()=>Promise.reject(e))}
@@ -1259,7 +1250,7 @@ async function upArte(input,manterTema){
 function fillCfg(force){
   if(!force&&document.activeElement&&document.activeElement.closest('#pf'))return;
   $('p-nome').value=cfg.nome||'';$('p-sub').value=cfg.subtitulo||'';$('p-local').value=cfg.local||'';$('p-cidade').value=cfg.cidade||'';$('p-data').value=cfg.data||'';$('p-cheg').value=cfg.chegada||'';$('p-arte').value='';
-  $('p-copos').value=cfg.copos;$('p-preco').value=cfg.preco;$('p-custo').value=cfg.custo;$('p-com').value=cfg.comissao;
+  $('p-copos').value=cfg.copos;$('p-preco').value=cfg.preco;$('p-custo').value=cfg.custo;$('p-com').value=cfg.comissao;$('p-piso').value=cfg.piso??150;
   $('p-contr').value=cfg.contratante||'';$('p-roy').value=+(cfg.royalties*100).toFixed(2);$('p-imp').value=+(cfg.impostos*100).toFixed(2);$('p-taxa').value=+((cfg.taxaCartao||0)*100).toFixed(2);$('p-cpct').value=+((cfg.cartaoPct??1)*100).toFixed(1);$('p-conf').value=cfg.confirmados||'';$('sl').innerHTML='';SET().forEach(x=>addSl(x));$('p-base').value=cfg.custoBase||'comprados';
   $('ol').innerHTML='';(cfg.outros||[]).forEach(o=>addOl(o));$('p-msg').textContent='';
 }
@@ -1360,7 +1351,7 @@ $('a-copyCx').onclick=async()=>{if(!cx||!cx.n){toast('Nenhum acerto fechado aind
 $('a-copy').onclick=()=>copiar(false);$('a-copyP').onclick=()=>copiar(true);
 $('pf').onsubmit=async e=>{e.preventDefault();if(!opId)return;
   const c={nome:$('p-nome').value.trim().slice(0,60),subtitulo:$('p-sub').value.trim().slice(0,80),local:$('p-local').value.trim().slice(0,60),cidade:$('p-cidade').value.trim().slice(0,60),data:$('p-data').value,chegada:$('p-cheg').value.trim().slice(0,1000),
-    copos:Math.max(0,Math.floor(num($('p-copos').value))),preco:num($('p-preco').value),custo:num($('p-custo').value),comissao:num($('p-com').value),
+    copos:Math.max(0,Math.floor(num($('p-copos').value))),preco:num($('p-preco').value),custo:num($('p-custo').value),comissao:num($('p-com').value),piso:num($('p-piso').value),
     contratante:$('p-contr').value.trim().slice(0,40),royalties:num($('p-roy').value)/100,impostos:num($('p-imp').value)/100,taxaCartao:num($('p-taxa').value)/100,cartaoPct:Math.min(1,num($('p-cpct').value)/100),custoBase:$('p-base').value,
     confirmados:Math.max(0,Math.floor(num($('p-conf').value))),
     setores:(()=>{const seen=new Set();return [...$('sl').children].map(d=>({nome:d.children[0].value.trim().replace(/\s+/g,' ').slice(0,60),min:Math.max(0,Math.floor(num(d.children[1].value))),tipo:d.children[2].value==='acesso'?'acesso':'setor'})).filter(x=>x.nome&&!seen.has(x.nome)&&seen.add(x.nome)).slice(0,60)})(),
@@ -1398,8 +1389,6 @@ $('eqB').addEventListener('click',async e=>{const ap=e.target.closest('[data-apr
   if(ap){const tr=ap.closest('tr');try{await COPOS.definirPapel(tr.dataset.u,ap.dataset.aprova);toast(`${tr.children[0].textContent} aprovado como ${ap.dataset.aprova==='dono'?'dono':'supervisor'}. Peça para recarregar a página.`)}catch{toast('Não foi possível aprovar.')}renderEq();return}
   const b=e.target.closest('[data-rmu]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirmar';return}
   try{await COPOS.removerPerfil(b.closest('tr').dataset.u);toast('Acesso removido')}catch{toast('Não foi possível remover.')}renderEq()});
-document.addEventListener('click',async e=>{if(e.target.id!=='d-cod')return;const r=row(openId);if(!r)return;const c=novoCod();
-  if(await w(()=>db.doc(P()+'/vendedores/'+r.id).update({codigo:c}),`Novo código do colete ${r.num}: ${c}`))setTimeout(renderDlg,400)});
 
 /* ---------- acesso e banco ---------- */
 let ME=null;
