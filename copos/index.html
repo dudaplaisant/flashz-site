@@ -490,7 +490,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
   <section class="view" id="v-ac" hidden>
     <div class="kick">FlashZ // Acerto final</div>
     <h1>Contagem final</h1>
-    <p class="lead">Conferência de cada vendedor depois do show: copos retirados e devolvidos, e o que ele entrega em dinheiro, cartão e Pix. O sistema confere se o valor bate e libera o vendedor.</p>
+    <p class="lead">Conferência de cada vendedor depois do show: copos retirados e devolvidos, e o que ele entrega em dinheiro e cartão + Pix. O sistema confere se o valor bate e libera o vendedor.</p>
     <div class="kpis">
       <div class="kpi"><b id="a-falta">0</b><span>Aguardando acerto</span></div>
       <div class="kpi"><b id="a-feito">0</b><span>Liberados</span></div>
@@ -507,7 +507,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
   <section class="view" id="v-cx" hidden>
     <div class="kick">FlashZ // Fechamento de caixa</div>
     <h1>Fechamento de caixa</h1>
-    <p class="lead">O que entrou em cartão, Pix e dinheiro, comparado com os copos vendidos, e o pagamento das comissões dos vendedores. Os valores entram aqui conforme cada vendedor é liberado no Acerto final.</p>
+    <p class="lead">O que entrou em cartão + Pix (maquininha) e dinheiro, comparado com os copos vendidos, e o pagamento das comissões dos vendedores. Os valores entram aqui conforme cada vendedor é liberado no Acerto final.</p>
     <div class="caixa" id="a-caixa"></div>
     <div class="row" style="margin:0 0 8px"><button type="button" class="g" id="a-copyCx">Copiar fechamento do caixa</button></div>
     <h2>Pagamento dos vendedores</h2>
@@ -579,7 +579,7 @@ dialog::backdrop{background:rgba(16,16,16,.55)}
         <label>Impostos (%)<input id="p-imp" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
       </div>
       <h2>Taxa de cartão</h2>
-      <p class="note">Cobrada só sobre o que entra no cartão. No realizado, o sistema usa o valor de cartão lançado no acerto de cada vendedor. Na projeção, usa a parte estimada das vendas no cartão.</p>
+      <p class="note">Cobrada sobre o que entra na maquininha (cartão + Pix). No realizado, o sistema usa o valor de cartão + Pix lançado no acerto de cada vendedor. Na projeção, usa a parte estimada das vendas na maquininha.</p>
       <div class="pf">
         <label>Taxa de cartão (%)<input id="p-taxa" type="number" min="0" max="100" step="0.01" inputmode="decimal"></label>
         <label>Vendas no cartão, para a projeção (%)<input id="p-cpct" type="number" min="0" max="100" step="1" inputmode="decimal"></label>
@@ -739,7 +739,7 @@ function calc(){
     /* quem não é titular fica zerado nas somas: copos e dinheiro contam só no titular; a comissão é dividida */
     if(dx.sub)return {...v,...dx,st,s:0,d:0,ns:0,h:[],maos:0,vend:0,vendPar:f?liq:0,rec:f?COM(liq,2):0,piso:f&&liq*cfg.comissao/2<PISO(),tem:false,ent:0,esp:0,trc:0,dif:0,dinheiro:0,cartao:0,recPix:0,trocoProprio:+v.troco||0,troco:0};
     const troco=Math.round(((+v.troco||0)+(par?(+par.troco||0):0))*100)/100;
-    return {...v,...dx,st,trocoProprio:+v.troco||0,troco,s:p.s,d,ns:p.ns,h:p.h.sort((a,b)=>String(b.em).localeCompare(String(a.em))),maos:f?0:liq,vend:f?liq:0,vendPar:f?liq:0,rec:f?COM(liq,parte):0,piso:f&&liq*cfg.comissao/parte<PISO(),...grana({...v,troco},f?liq:0)}})
+    return {...v,...dx,st,trocoProprio:+v.troco||0,troco,s:p.s,d,ns:p.ns,h:p.h.sort((a,b)=>String(b.em).localeCompare(String(a.em))),maos:f?0:liq,vend:f?liq:0,vendPar:f?liq:0,rec:f?COM(liq,parte):0,piso:f&&liq*cfg.comissao/parte<PISO(),...grana({...v,troco},f?liq:0),cartao:v.cartao==null&&v.recPix==null?v.cartao:(+v.cartao||0)+(+v.recPix||0),recPix:0}})
     .sort((a,b)=>(a.num||0)-(b.num||0));
   T={s:0,d:0,campo:0,vend:0,pagar:0,pago:0,nCampo:0,nPago:0};
   for(const r of rows){T.s+=r.s;T.d+=r.d;T.campo+=r.maos;T.vend+=r.vend;if(r.st==='acertado')T.pagar+=r.rec;if(r.st==='pago'){T.pago+=r.rec;T.nPago++}if(r.st==='campo'&&r.s>0)T.nCampo++}
@@ -974,7 +974,7 @@ function vpage(r){const fech=r.st!=='campo',pr=r.par?row(r.par):null;
   if(fech){const ok=!r.tem||Math.abs(r.dif)<0.005;
     return `<div class="vp">${cab}<div class="cols"><div><h4>Copos retirados</h4>${movTab(r)}</div>
      <div><h4>Fechamento</h4><table><tr><td>Copos devolvidos</td><td>${int(r.d)}</td></tr><tr><td>Copos vendidos</td><td>${int(r.vend)}</td></tr><tr><td>Vendas (${int(r.vend)} × ${brl(cfg.preco)})</td><td>${brl(r.esp)}</td></tr>${r.trc?`<tr><td>Troco levado</td><td>${brl(r.trc)}</td></tr>`:''}<tr><td>Total a entregar</td><td>${brl(r.esp+r.trc)}</td></tr>
-     <tr><td>Dinheiro</td><td>${brl(r.dinheiro)}</td></tr><tr><td>Cartão</td><td>${brl(r.cartao)}</td></tr><tr><td>Pix</td><td>${brl(r.recPix)}</td></tr><tr class="tot"><td>Entregue</td><td>${r.tem?brl(r.ent):'Não informado'}</td></tr></table></div></div>
+     <tr><td>Dinheiro</td><td>${brl(r.dinheiro)}</td></tr><tr><td>Cartão + Pix</td><td>${brl(r.cartao)}</td></tr><tr class="tot"><td>Entregue</td><td>${r.tem?brl(r.ent):'Não informado'}</td></tr></table></div></div>
      <div class="veredito ${ok?'ok':'no'}">${ok?'Valor bate.':difTxt(r.dif)+'.'} Acerto fechado${r.acertoEm?' em '+esc(when(r.acertoEm)):''}.</div>
      ${pr?`<p class="note" style="margin:14px 0 0">Comissão da dupla: ${brl(r.rec+(pr.rec||0))} por ${int(r.vend)} copos, dividida meio a meio${r.piso?`, com o piso de ${brl(PISO())} por pessoa`:''}.</p>`:''}${pagHtml(r)}</div>`}
   const dc=DEC[r.id]||(pr&&DEC[pr.id]),DK={dev:'dev',din:'din',car:'car',pix:'pix'};
@@ -982,13 +982,12 @@ function vpage(r){const fech=r.st!=='campo',pr=r.par?row(r.par):null;
   return `<div class="vp acc" data-id="${esc(r.id)}">${cab}<div class="cols"><div><h4>Copos retirados</h4>${movTab(r)}
      ${(+r.troco||0)?`<p class="note" style="margin-top:10px"><b>Troco levado: ${brl(r.troco)}.</b> Volta junto no acerto e entra no total a entregar.</p>`:''}
      <p class="note" style="margin-top:10px">Se vender tudo, tem que entregar ${brl(r.maos*cfg.preco+(+r.troco||0))}${(+r.troco||0)?', com o troco':''}.</p></div>
-    <div><h4>Contagem final</h4>${dc?`<div class="decl"><b>Declarado pel${pr?'a dupla':'o vendedor'}${dc.em?' às '+esc(when(dc.em).split(' ').pop()):''}</b><p>Devolve ${int(dc.dev)} copos · dinheiro ${brl(dc.din)} · cartão ${brl(dc.car)} · Pix ${brl(dc.pix)}</p><p class="note" style="margin-top:6px">Os campos abaixo já vêm com a declaração. Conte os copos e confira os valores antes de liberar.</p></div>`:'<p class="note" style="margin:0 0 12px">O vendedor ainda não enviou a declaração pelo celular. Preencha direto aqui.</p>'}<div class="in" style="grid-template-columns:1fr 1fr">
+    <div><h4>Contagem final</h4><div class="in" style="grid-template-columns:1fr 1fr">
      <label style="grid-column:1/-1">Copos devolvidos<input type="number" min="0" max="${r.maos}" step="1" inputmode="numeric" data-k="dev" value="${F('dev',r.devolvidos)}"></label>
      <label>Dinheiro (R$)<input inputmode="decimal" data-k="din" placeholder="0,00" value="${F('din',r.dinheiro)}"></label>
-     <label>Cartão (R$)<input inputmode="decimal" data-k="car" placeholder="0,00" value="${F('car',r.cartao)}"></label>
-     <label>Pix (R$)<input inputmode="decimal" data-k="pix" placeholder="0,00" value="${F('pix',r.recPix)}"></label></div></div></div>
+     <label>Cartão + Pix, maquininha (R$)<input inputmode="decimal" data-k="car" placeholder="0,00" value="${F('car',r.cartao)}"></label></div></div></div>
     <div class="big"><div><span>Copos vendidos</span><b data-o="vd"></b></div><div><span>Total a entregar${(+r.troco||0)?' (com troco)':''}</span><b data-o="es"></b></div><div><span>Entregue</span><b data-o="en"></b></div></div>
-    <div class="veredito" data-o="ver">Informe os copos devolvidos e quanto chegou em dinheiro, cartão e Pix.</div>
+    <div class="veredito" data-o="ver">Informe os copos devolvidos e quanto chegou em dinheiro e cartão + Pix.</div>
     <div class="apagar"><div><span>${pr?'Comissão da dupla':'Comissão do vendedor'}</span><small>${pr?`Meio a meio: ${esc(primeiro(r.nome))} (Pix ${esc(r.pix||'não informado')}) e ${esc(primeiro(pr.nome))} (Pix ${esc(pr.pix||'não informado')})`:'Pix: '+esc(r.pix||'não informado')}</small></div><b data-o="rc">—</b></div>
     <div><h4>Pagamento da comissão</h4><div class="forma">
      <label><input type="radio" name="forma-${esc(r.id)}" value="dinheiro" data-k="forma"${(draft[r.id]?.forma??r.pgForma)==='dinheiro'?' checked':''}><span>Pago agora em dinheiro<small>Sai do caixa em espécie e já fica como pago.</small></span></label>
@@ -1005,7 +1004,7 @@ function renderAcerto(){
   const pago=fech.filter(r=>r.st==='pago').reduce((a,x)=>a+x.rec,0),com=fech.reduce((a,x)=>a+x.rec,0),pDin=fech.filter(r=>r.pgForma==='dinheiro').reduce((a,x)=>a+x.rec,0),pPixOk=fech.filter(r=>r.pgForma!=='dinheiro'&&r.st==='pago').reduce((a,x)=>a+x.rec,0),pPixPend=fech.filter(r=>r.pgForma!=='dinheiro'&&r.st!=='pago').reduce((a,x)=>a+x.rec,0);
   const C=k=>`<small>${fech.length?Math.round(sm(k)/(ent||1)*100):0}% do recebido</small>`;
   cx={din:sm('dinheiro'),car:sm('cartao'),pix:sm('recPix'),ent,esp,trc,trcCampo,vendas:ent-trc,dif,com,pago,falta:com-pago,liq:ent-trc-com,pDin,pPixOk,pPixPend,especie:sm('dinheiro')-pDin,n:fechT.length,nd,vend:fech.reduce((a,x)=>a+x.vend,0)};
-  $('a-caixa').innerHTML=[`<div><span>Cartão</span><b>${brl(cx.car)}</b>${C('cartao')}${TX()?`<small>taxa ${pct(TX())}: −${brl(cx.car*TX())}</small>`:''}</div>`,`<div><span>Pix</span><b>${brl(cx.pix)}</b>${C('recPix')}</div>`,`<div><span>Dinheiro</span><b>${brl(cx.din)}</b>${C('dinheiro')}</div>`,`<div class="tot"><span>Total recebido</span><b>${brl(ent)}</b><small>${int(cx.n)} ${cx.n===1?'acerto fechado':'acertos fechados'}${trc?', inclui troco':''}</small></div>`,
+  $('a-caixa').innerHTML=[`<div><span>Cartão + Pix (maquininha)</span><b>${brl(cx.car)}</b>${C('cartao')}${TX()?`<small>taxa ${pct(TX())}: −${brl(cx.car*TX())}</small>`:''}</div>`,`<div><span>Dinheiro</span><b>${brl(cx.din)}</b>${C('dinheiro')}</div>`,`<div class="tot"><span>Total recebido</span><b>${brl(ent)}</b><small>${int(cx.n)} ${cx.n===1?'acerto fechado':'acertos fechados'}${trc?', inclui troco':''}</small></div>`,
     `<div><span>Troco devolvido</span><b>${brl(trc)}</b><small>ainda com vendedores em campo: ${brl(trcCampo)}</small></div>`,`<div><span>Esperado pelos copos</span><b>${brl(esp)}</b><small>${int(cx.vend)} copos × ${brl(cfg.preco)}</small></div>`,`<div class="${difCls(dif)}"><span>Diferença</span><b>${difTxt(dif)}</b><small>${nd?nd+(nd===1?' vendedor':' vendedores')+' com diferença':'nenhum vendedor com diferença'}</small></div>`,
     `<div><span>Comissões pagas em dinheiro</span><b>${brl(pDin)}</b><small>saíram do caixa em espécie</small></div>`,`<div><span>Comissões via Pix a pagar</span><b>${brl(pPixPend)}</b><small>já pagas via Pix: ${brl(pPixOk)}</small></div>`,
     `<div><span>Dinheiro em espécie no caixa</span><b>${brl(cx.especie)}</b><small>dinheiro recebido, com o troco devolvido, menos comissões pagas em dinheiro</small></div>`,`<div class="tot"><span>Resultado das vendas no caixa</span><b>${brl(cx.liq)}</b><small>recebido menos troco e comissões</small></div>`].join('');
@@ -1025,12 +1024,12 @@ function renderAcerto(){
 function devVal(id){const el=$('acB').querySelector(`.acc[data-id="${CSS.escape(id)}"]`),r=row(id);if(!el||!r)return {};
   const g=k=>el.querySelector(`[data-k="${k}"]`).value.trim();const raw=g('dev');const d=raw===''?null:Math.floor(num(raw));
   const ok=d!==null&&d>=0&&d<=r.maos&&String(d)===String(+raw);
-  const m={};let mok=true,mvazio=true;for(const k of ['din','car','pix']){const v=g(k);if(v!==''){mvazio=false;m[k]=money(v);if(isNaN(m[k]))mok=false}else m[k]=0}
+  const m={};let mok=true,mvazio=true;m.pix=0;for(const k of ['din','car']){const v=g(k);if(v!==''){mvazio=false;m[k]=money(v);if(isNaN(m[k]))mok=false}else m[k]=0}
   const forma=el.querySelector('input[data-k="forma"]:checked')?.value||null;
   return {el,r,raw,d,ok,m,mok,mvazio,g,forma}}
 function upRow(id){const {el,r,raw,d,ok,m,mok,mvazio,g}=devVal(id);if(!el)return;
   el.querySelector('[data-k="dev"]').classList.toggle('bad',raw!==''&&!ok);
-  for(const k of ['din','car','pix'])el.querySelector(`[data-k="${k}"]`).classList.toggle('bad',g(k)!==''&&isNaN(m[k]));
+  for(const k of ['din','car'])el.querySelector(`[data-k="${k}"]`).classList.toggle('bad',g(k)!==''&&isNaN(m[k]));
   const o=k=>el.querySelector(`[data-o="${k}"]`);const vend=ok?r.maos-d:null,esp=ok?vend*cfg.preco+(+r.troco||0):null,ent=mok?m.din+m.car+m.pix:null;
   o('vd').textContent=ok?int(vend):'';o('es').textContent=ok?brl(esp):'';o('en').textContent=mok&&!mvazio?brl(ent):'';
   const df=ok&&mok&&!mvazio?Math.round((ent-esp)*100)/100:(ok&&vend===0&&mvazio?0:null);
@@ -1038,7 +1037,7 @@ function upRow(id){const {el,r,raw,d,ok,m,mok,mvazio,g}=devVal(id);if(!el)return
   const v=o('ver');
   if(raw!==''&&!ok){v.className='veredito no';v.innerHTML=`Devolução inválida.<small>Tem que ser de 0 a ${int(r.maos)} copos.</small>`}
   else if(!mok){v.className='veredito no';v.innerHTML='Valor inválido.<small>Use só números, ex.: 1250,50.</small>'}
-  else if(df===null){v.className='veredito';v.innerHTML=ok?`Tem que entregar ${brl(esp)}.<small>Preencha quanto chegou em dinheiro, cartão e Pix.</small>`:'Informe os copos devolvidos e quanto chegou em dinheiro, cartão e Pix.'}
+  else if(df===null){v.className='veredito';v.innerHTML=ok?`Tem que entregar ${brl(esp)}.<small>Preencha quanto chegou em dinheiro e cartão + Pix.</small>`:'Informe os copos devolvidos e quanto chegou em dinheiro e cartão + Pix.'}
   else if(Math.abs(df)<0.005){v.className='veredito ok';v.innerHTML=`Tudo certo, o valor bate. Pode liberar.<small>${int(vend)} copos vendidos, ${brl(esp)} entregues.</small>`}
   else{v.className='veredito no';v.innerHTML=`${df<0?'Não bate: falta':'Não bate: sobra'} ${brl(Math.abs(df))}.<small>Esperado ${brl(esp)}, entregue ${brl(ent)}. Confira antes de liberar.</small>`}
   el.classList.toggle('bate',df!==null&&Math.abs(df)<0.005);el.classList.toggle('dif',df!==null&&Math.abs(df)>=0.005);
@@ -1049,9 +1048,9 @@ async function fechar(id){
   const say=t=>{msg.textContent=t;toast(t)};
   if(raw===''){say(`Informe quantos copos o colete ${r.num} devolveu. Se não devolveu nenhum, digite 0.`);return}
   if(!ok){say(`Colete ${r.num}: a devolução tem que ser de 0 a ${int(r.maos)} copos.`);return}
-  if(!mok){say(`Colete ${r.num}: valor inválido em dinheiro, cartão ou Pix. Use só números, ex.: 1250,50.`);return}
+  if(!mok){say(`Colete ${r.num}: valor inválido em dinheiro ou cartão + Pix. Use só números, ex.: 1250,50.`);return}
   const vend=r.maos-d,esp=vend*cfg.preco+(+r.troco||0),ent=m.din+m.car+m.pix,df=Math.round((ent-esp)*100)/100;
-  if(mvazio&&vend>0){say(`Colete ${r.num}: informe quanto ele entregou em dinheiro, cartão e Pix. Use 0 onde não houver.`);return}
+  if(mvazio&&vend>0){say(`Colete ${r.num}: informe quanto ele entregou em dinheiro e cartão + Pix. Use 0 onde não houver.`);return}
   if(!forma){say(`Colete ${r.num}: marque se a comissão foi paga em dinheiro agora ou se será paga via Pix.`);return}
   const b=el.querySelector('[data-fechar]');
   if(Math.abs(df)>=0.005&&b.dataset.conf!==String(df)){b.dataset.conf=String(df);b.textContent='Liberar mesmo com diferença';say(`Colete ${r.num}: ${difLow(df)} entre o entregue (${brl(ent)}) e o total a entregar (${brl(esp)}: ${int(vend)} copos vendidos${(+r.troco||0)?' mais o troco':''}). Confira e clique de novo para liberar assim.`);return}
@@ -1062,10 +1061,10 @@ async function fechar(id){
 }
 function planilha(soPend){
   const L=rows.filter(r=>r.st!=='campo'&&(!soPend||(r.st==='acertado'&&r.pgForma!=='dinheiro')));
-  const h=['Colete','Nome','CPF','Chave Pix','Telefone','Setor','Dupla','Retirado','Devolvidos','Vendidos','Vendas (R$)','Troco (R$)','Dinheiro (R$)','Cartão (R$)','Pix recebido (R$)','Entregue (R$)','Diferença (R$)','Comissão (R$)','Forma de pagamento','Status'];
+  const h=['Colete','Nome','CPF','Chave Pix','Telefone','Setor','Dupla','Retirado','Devolvidos','Vendidos','Vendas (R$)','Troco (R$)','Dinheiro (R$)','Cartão + Pix (R$)','Entregue (R$)','Diferença (R$)','Comissão (R$)','Forma de pagamento','Status'];
   const S=k=>br2(L.reduce((a,r)=>a+(+r[k]||0),0));
-  const t=[opLabel(cfg)+' · Fechamento e pagamento dos vendedores',h.join('\t'),...L.map(r=>[r.num,r.nome,cpfF(r.cpf),r.pix||'',telF(r.tel),r.setor||'',r.par?`${r.parNum??''} · ${r.parNome}${r.sub?' (copos na conta do parceiro)':' (conta da dupla)'}`:'',r.s,r.d,r.vend,br2(r.esp),br2(r.trc),br2(r.dinheiro),br2(r.cartao),br2(r.recPix),br2(r.ent),r.tem?br2(r.dif):'',br2(r.rec),r.pgForma==='dinheiro'?'Dinheiro':'Pix',STL[r.st]].join('\t')),
-    ['','Total','','','','','','','',L.reduce((a,r)=>a+r.vend,0),S('esp'),S('trc'),S('dinheiro'),S('cartao'),S('recPix'),S('ent'),br2(L.reduce((a,r)=>a+r.dif,0)),S('rec'),'',''].join('\t')].join('\n');
+  const t=[opLabel(cfg)+' · Fechamento e pagamento dos vendedores',h.join('\t'),...L.map(r=>[r.num,r.nome,cpfF(r.cpf),r.pix||'',telF(r.tel),r.setor||'',r.par?`${r.parNum??''} · ${r.parNome}${r.sub?' (copos na conta do parceiro)':' (conta da dupla)'}`:'',r.s,r.d,r.vend,br2(r.esp),br2(r.trc),br2(r.dinheiro),br2(r.cartao),br2(r.ent),r.tem?br2(r.dif):'',br2(r.rec),r.pgForma==='dinheiro'?'Dinheiro':'Pix',STL[r.st]].join('\t')),
+    ['','Total','','','','','','','',L.reduce((a,r)=>a+r.vend,0),S('esp'),S('trc'),S('dinheiro'),S('cartao'),S('ent'),br2(L.reduce((a,r)=>a+r.dif,0)),S('rec'),'',''].join('\t')].join('\n');
   return {t,n:L.length};
 }
 async function copiar(soPend){const {t,n}=planilha(soPend);if(!n){toast('Nenhum acerto para copiar.');return}
@@ -1092,7 +1091,7 @@ function renderDlg(){
     $('d-acNote').textContent=t.s?`Em mãos${pr?' da dupla':''}: ${int(t.maos)} copos. A devolução é contada no final do show, na aba Acerto final.`:'Sem retirada ainda.';
     b.innerHTML=t.s?'<button type="button" class="g" data-a="ir">Abrir acerto final</button>':'';
   }else if(r.st==='acertado'){
-    $('d-acNote').textContent=pr?`A dupla vendeu ${int(t.vend)} copos. Comissão de ${primeiro(r.nome)}: ${brl(r.rec)} (${r.piso?'piso de '+brl(PISO()):'metade da dupla'}).`:`Vendeu ${int(r.vend)} copos (${brl(r.esp)}). ${r.tem?`Entregou ${brl(r.ent)}: dinheiro ${brl(r.dinheiro)}, cartão ${brl(r.cartao)}, Pix ${brl(r.recPix)}. ${Math.abs(r.dif)<0.005?'Valor bate.':difTxt(r.dif)+'.'} `:''}Comissão a pagar: ${brl(r.rec)}${r.piso?' (piso de '+brl(PISO())+')':''}.`;
+    $('d-acNote').textContent=pr?`A dupla vendeu ${int(t.vend)} copos. Comissão de ${primeiro(r.nome)}: ${brl(r.rec)} (${r.piso?'piso de '+brl(PISO()):'metade da dupla'}).`:`Vendeu ${int(r.vend)} copos (${brl(r.esp)}). ${r.tem?`Entregou ${brl(r.ent)}: dinheiro ${brl(r.dinheiro)}, cartão + Pix ${brl(r.cartao)}. ${Math.abs(r.dif)<0.005?'Valor bate.':difTxt(r.dif)+'.'} `:''}Comissão a pagar: ${brl(r.rec)}${r.piso?' (piso de '+brl(PISO())+')':''}.`;
     b.innerHTML='<button type="button" data-a="pagar">Marcar como pago</button><button type="button" class="g" data-a="reabrir">Reabrir</button>';
   }else{
     $('d-acNote').textContent=`Pago ${brl(r.rec)} por ${int(pr?t.vend:r.vend)} copos vendidos${pr?' pela dupla (metade da comissão)':''}${r.pagoEm?' em '+when(r.pagoEm):''}.`;
@@ -1346,7 +1345,7 @@ $('a-res').onmousedown=e=>{const b=e.target.closest('[data-abrir]');if(b){e.prev
 $('a-q').addEventListener('blur',()=>setTimeout(()=>$('a-res').hidden=true,150));
 $('pgB').onclick=e=>{const a=e.target.dataset.pagar,b=e.target.dataset.despagar;if(a)setSt(a,'pago');else if(b)setSt(b,'acertado');else{const tr=e.target.closest('tr[data-id]');if(tr)abrirAc(tr.dataset.id)}};
 $('a-copyCx').onclick=async()=>{if(!cx||!cx.n){toast('Nenhum acerto fechado ainda.');return}
-  const L=[[opLabel(cfg)+' · Fechamento do caixa',''],['Cartão',br2(cx.car)],['Taxa de cartão',br2(cx.car*TX())],['Pix',br2(cx.pix)],['Dinheiro',br2(cx.din)],['Total recebido',br2(cx.ent)],['Troco devolvido',br2(cx.trc)],['Recebido das vendas',br2(cx.vendas)],['Esperado pelos copos ('+cx.vend+' copos)',br2(cx.esp)],['Diferença',br2(cx.dif)],['Comissões dos vendedores',br2(cx.com)],['Comissões pagas em dinheiro',br2(cx.pDin)],['Comissões pagas via Pix',br2(cx.pPixOk)],['Comissões via Pix a pagar',br2(cx.pPixPend)],['Dinheiro em espécie no caixa',br2(cx.especie)],['Resultado das vendas no caixa',br2(cx.liq)],['Troco ainda com vendedores',br2(cx.trcCampo)],['Vendedores acertados',cx.n],['Vendedores com diferença',cx.nd]];
+  const L=[[opLabel(cfg)+' · Fechamento do caixa',''],['Cartão + Pix (maquininha)',br2(cx.car)],['Taxa da maquininha',br2(cx.car*TX())],['Dinheiro',br2(cx.din)],['Total recebido',br2(cx.ent)],['Troco devolvido',br2(cx.trc)],['Recebido das vendas',br2(cx.vendas)],['Esperado pelos copos ('+cx.vend+' copos)',br2(cx.esp)],['Diferença',br2(cx.dif)],['Comissões dos vendedores',br2(cx.com)],['Comissões pagas em dinheiro',br2(cx.pDin)],['Comissões pagas via Pix',br2(cx.pPixOk)],['Comissões via Pix a pagar',br2(cx.pPixPend)],['Dinheiro em espécie no caixa',br2(cx.especie)],['Resultado das vendas no caixa',br2(cx.liq)],['Troco ainda com vendedores',br2(cx.trcCampo)],['Vendedores acertados',cx.n],['Vendedores com diferença',cx.nd]];
   try{await navigator.clipboard.writeText(L.map(x=>x.join('\t')).join('\n'));toast('Fechamento do caixa copiado. Cole no Excel ou no Google Sheets.')}catch{toast('Não foi possível copiar neste navegador.')}};
 $('a-copy').onclick=()=>copiar(false);$('a-copyP').onclick=()=>copiar(true);
 $('pf').onsubmit=async e=>{e.preventDefault();if(!opId)return;
